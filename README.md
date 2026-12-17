@@ -6,6 +6,7 @@ determinístico, regras por categoria e pipeline de IA (Gemini) com aprovação 
 
 - Arquitetura, DER, FinOps e escala: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Uso de IA (desenvolvimento e produção): [PROMPTS.md](PROMPTS.md)
+- Testes de mesa (cálculos à mão, conferidos por teste automatizado): [TESTES_DE_MESA.md](TESTES_DE_MESA.md)
 
 ## Requisitos
 
@@ -39,7 +40,7 @@ Para exercitar a resiliência com o mock: `MOCK_AI_FAILURE_RATE=0.5`.
 
 ```bash
 npm test             # 101 testes unitários (domínio, motor, IA, resiliência) — sem banco
-npm run test:int     # 19 testes de integração no PostgreSQL (banco isolado auditoria_test), inclui concorrência
+npm run test:int     # 24 testes de integração (inclui os testes de mesa) no PostgreSQL (banco isolado auditoria_test), inclui concorrência
 npm run test:cov     # cobertura
 ```
 
@@ -55,6 +56,7 @@ npm run test:cov     # cobertura
 | SLA (deflator linear e por faixas), sobrepreço, quantidade, saldo, regra exclusiva de categoria | `audit-engine.spec` |
 | IA: JSON inválido, alucinação, cache, retry, dead-letter, circuit breaker | `extraction.spec`, `extraction.service.spec`, `resilience.spec` |
 | Aprovação humana: correções, duplicatas, dupla aprovação | `review.service.spec`, `pipeline.int-spec` |
+| Testes de mesa: cada linha de fatura dos 3 contratos, estado por data, contagens de IA | `desk-check.int-spec` |
 | Concorrência: débitos paralelos, idempotência, auditorias, workers, aprovações, ingestões | `concurrency.int-spec` |
 
 ## Principais endpoints

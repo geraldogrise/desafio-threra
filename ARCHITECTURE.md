@@ -51,6 +51,20 @@ erDiagram
   category_policies ||--o{ contracts : "categoria → família de regras"
 ```
 
+```mermaid
+flowchart LR
+  subgraph O[Origem — somente leitura]
+    M[tb_contratos_mestre]; L[tb_itens_lpu_origem]; C[tb_medicoes_campo]; F[tb_faturas_sap]; G[tb_anexos_ged]
+  end
+  M --> contracts & contract_source_snapshots & contract_events
+  M -- ds_obs_juridica --> legal_documents
+  L --> lpu_prices
+  C --> measurements
+  F --> invoice_lines
+  G --> legal_documents --> extraction_proposals -- aprovação humana --> contract_events & lpu_prices
+  M & L & C & F & G -. linha inválida .-> ingestion_rejections
+```
+
 | Origem (problema) | Modelo próprio (solução) |
 |---|---|
 | `tb_contratos_mestre`: datas texto `DD/MM/YYYY` | `contracts` com `date` validado (31/02 → `ingestion_rejections`). |

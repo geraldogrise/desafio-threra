@@ -5,29 +5,37 @@
 O código, os testes e a documentação foram produzidos com **Claude Code (Anthropic)**, em sessão
 interativa, a partir do PDF do desafio.
 
-### Prompts principais
+### Histórico de prompts (em ordem, como enviados)
 
-1. **Prompt inicial (do candidato):**
-   > "Faça esse desafio técnico com base nas boas práticas da linguagem, arquitetura do sistema, com tudo que pede no desafio."
-2. **Escolha de trilha** (pergunta do agente → resposta): *Trilha A — Backend Sênior* (NestJS + PostgreSQL + Jest).
-3. Instruções de trabalho seguidas pelo agente (resumo do plano adotado):
-   - Modelar um schema próprio (`auditoria`) sem tocar na origem; simular a origem fielmente, com suas imperfeições.
-   - Domínio puro e determinístico (datas civis ISO, `decimal.js`) testado antes da infraestrutura.
-   - IA só gera propostas; aprovação humana transacional; provedor `mock|gemini` por `.env`.
-   - Testes Jest de todos os cenários de borda + testes de integração com concorrência real no Postgres.
+| # | Prompt | O que gerou |
+|---|---|---|
+| 1 | "Faça esse desafio técnico com base nas boas práticas da linguagem, arquitetura do sistema, com tudo que pede no desafio." | Leitura do PDF e pergunta sobre a trilha. |
+| 2 | Escolha da trilha: **Trilha A — Backend Sênior** | Implementação completa: domínio, ingestão, saldo, motor de regras, pipeline de IA, testes e documentação. |
+| 3 | "Sim, faça o commit inicial." | Commit inicial do repositório. |
+| 4 | "Confira se está tudo de acordo com o pedido." | Checklist contra o PDF; clone limpo do repositório seguindo apenas o README (instalação, build, seed, migração, demo e testes). |
+| 5 | "Coloque os prompts que eu corrigi e por quê; faça os testes de mesa completos para verificar tudo e rode todos eles." | Esta seção; `TESTES_DE_MESA.md` + teste executável `desk-check.int-spec.ts`. |
 
-### Ajustes manuais / correções feitas durante a sessão
+### Decisões que o agente tomou e o candidato validou
 
-| # | Problema encontrado | Como apareceu | Correção |
-|---|---|---|---|
-| 1 | Fatura já deflacionada pelo SLA era marcada como `SUBPRECO` | teste unitário falhou | Regra de preço aceita a faixa `[LPU×(1−deflator), LPU]`; reajuste retroativo mantém a proporção cobrada. |
-| 2 | Linha SAP com `id_boletim_ref` preenchido depois virava **linha nova** (débito em dobro) | teste de integração mascarava com `DELETE` manual; revisão do teste | `id_boletim_ref` saiu da chave da linha; o vínculo é atualizado no upsert. Teste agora prova que o saldo não muda. |
-| 3 | Dependência cruzada (ingestão → módulo de IA) para chaves naturais | revisão de arquitetura | `NaturalKeys` e a porta `ContractChangeListener` movidas para o domínio de contratos. |
-| 4 | `ECONNRESET` intermitente no Docker/Windows | execução da demo | URLs com `127.0.0.1` em vez de `localhost` (IPv6). |
-| 5 | Preço do Gemini e ciclo de vida do modelo | pesquisa web | Valores FinOps conferidos; risco de descontinuação do 2.5 Flash registrado → modelo configurável (`AI_MODEL`). |
+- Schema próprio (`auditoria`) sem tocar na origem. A origem é simulada fielmente, com suas imperfeições, e lida por papel somente leitura.
+- Domínio puro e determinístico (datas civis ISO, `decimal.js`), testado antes da infraestrutura.
+- A IA só gera propostas. Nada vira fato sem aprovação humana transacional. Provedor `mock|gemini` escolhido pelo `.env`.
+- Texto livre de `ds_obs_juridica` (suspensão/corte) passa pelo mesmo fluxo de IA + revisão, porque não é dado estruturado.
 
-> Toda decisão de regra de negócio (ex.: "prevalece a LPU com início mais recente", "corte mais restritivo",
-> "aditivo sem data vale da data do instrumento") está documentada no código e coberta por teste.
+### Correções feitas durante o desenvolvimento (o que estava errado e por quê)
+
+| # | O que estava errado | Por que estava errado / risco | Como foi detectado | Correção |
+|---|---|---|---|---|
+| 1 | Fatura já com desconto de SLA era marcada como `SUBPRECO` | A regra de preço comparava com a LPU cheia, ignorando que a glosa de SLA pode vir aplicada na própria NF. Gerava falso positivo. | Teste unitário falhou | A regra aceita a faixa `[LPU×(1−deflator), LPU]`. O reajuste retroativo mantém a proporção cobrada (caso −48,50 na Mesa 6). |
+| 2 | Quando o SAP preenchia `id_boletim_ref` depois, a linha virava **outra linha** | O boletim fazia parte da chave da linha. O vínculo posterior criava duplicata e a fatura seria **debitada duas vezes do saldo**. | Revisão de um teste de integração que mascarava o problema com `DELETE` manual | O boletim saiu da chave; o upsert só atualiza o vínculo. O teste agora prova que o saldo não muda. |
+| 3 | Ingestão dependia do módulo de IA para as chaves naturais | Acoplamento indevido entre módulos. Violava a separação núcleo × IA pedida na diretriz 3. | Revisão de arquitetura | `NaturalKeys` e a porta `ContractChangeListener` foram para o domínio de contratos. |
+| 4 | `ECONNRESET` intermitente ao conectar no Postgres | Em Docker no Windows, `localhost` resolve para IPv6 (`::1`), que é instável no proxy de portas. | Execução da demo | URLs com `127.0.0.1`. |
+| 5 | Preço e ciclo de vida do Gemini 2.5 Flash | O valor da estimativa FinOps não podia vir de memória, e uma fonte aponta descontinuação em out/2026. | Pesquisa web | Valores conferidos; modelo configurável em `AI_MODEL`, com o risco registrado no ARCHITECTURE.md. |
+| 6 | Teto de 31/12/2023 calculado à mão como 1.100.000 | Erro no **cálculo manual**, não no sistema: o aditivo 1 só vale a partir do início do contrato (01/01/2024), então antes dele o teto é 1.000.000. | Teste de mesa falhou | Tabela e teste corrigidos para 1.000.000. |
+| 7 | Valores esperados dos testes validavam só os casos isolados | Faltava provar o comportamento combinado sobre a massa inteira (ordem, saldo acumulado, aprovações). | Pedido do prompt 5 | Testes de mesa calculados à mão e conferidos linha a linha por teste automatizado. |
+
+> Ajustes manuais feitos diretamente pelo candidato, se houver, devem ser acrescentados aqui com o mesmo formato
+> (o quê, por quê, como foi verificado).
 
 ## 2. IA em produção (prompt do pipeline de extração)
 
