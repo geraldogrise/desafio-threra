@@ -1,0 +1,83 @@
+[
+  {
+    "passo": 1,
+    "cenario": "Ingestão (servidor com IA falhando 100%)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"report\":{\"startedAt\":\"2026-12-17T16:11:00.140Z\",\"finishedAt\":\"2026-12-17T16:11:02.456Z\",\"contracts\":{\"read\":4,\"inserted\":3,\"updated\":0,\"unchanged\":0,\"rejected",
+    "screenshot": "falhas-ia-01-http200-ingestao-servidor-com-ia-falhando-100.png"
+  },
+  {
+    "passo": 2,
+    "cenario": "IA FALHA: 3 docs vão para dead-letter, circuit breaker abre e adia os outros 3",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"claimed\":6,\"extracted\":0,\"cacheHits\":0,\"proposals\":0,\"discardedUngrounded\":0,\"retryScheduled\":0,\"failed\":3,\"deferredCircuitOpen\":3}",
+    "screenshot": "falhas-ia-02-http200-ia-falha-3-docs-vao-para-dead-letter-circuit-breaker-abre-e-adia-os-ou.png"
+  },
+  {
+    "passo": 3,
+    "cenario": "Documentos em FAILED (dead-letter) com o erro registrado",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"document_id\":\"1\",\"contract_id\":\"CT-001\",\"source_kind\":\"OBS_JURIDICA\",\"source_ref\":\"CT-001\",\"document_type\":\"OBS_JURIDICA\",\"file_name\":null,\"content_hash\":\"2d",
+    "screenshot": "falhas-ia-03-http200-documentos-em-failed-dead-letter-com-o-erro-registrado.png"
+  },
+  {
+    "passo": 4,
+    "cenario": "Documentos adiados pelo circuit breaker (voltaram para PENDING)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"document_id\":\"4\",\"contract_id\":\"CT-002\",\"source_kind\":\"GED\",\"source_ref\":\"GED-003\",\"document_type\":\"TERMO_ENCERRAMENTO\",\"file_name\":\"ct002_encerramento.pdf\",",
+    "screenshot": "falhas-ia-04-http200-documentos-adiados-pelo-circuit-breaker-voltaram-para-pending.png"
+  },
+  {
+    "passo": 5,
+    "cenario": "Nenhuma proposta criada: a falha da IA não afeta os cálculos",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[]",
+    "screenshot": "falhas-ia-05-http200-nenhuma-proposta-criada-a-falha-da-ia-nao-afeta-os-calculos.png"
+  },
+  {
+    "passo": 6,
+    "cenario": "Operador recoloca o documento 1 na fila",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"documentId\":\"1\",\"status\":\"PENDING\"}",
+    "screenshot": "falhas-ia-06-http200-operador-recoloca-o-documento-1-na-fila.png"
+  },
+  {
+    "passo": 7,
+    "cenario": "ERRO 404 — recolocar de novo (já está na fila)",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Documento 1 não está em FAILED/RETRY\"}",
+    "screenshot": "falhas-ia-07-http404-erro-404-recolocar-de-novo-ja-esta-na-fila.png"
+  },
+  {
+    "passo": 8,
+    "cenario": "Telemetria: FAILURE e CIRCUIT_OPEN registrados",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"provider\":\"mock\",\"model\":\"mock-regex-v1\",\"prompt_version\":\"legal-extraction/v1\",\"outcome\":\"CIRCUIT_OPEN\",\"calls\":1,\"input_tokens\":0,\"output_tokens\":0,\"avg_la",
+    "screenshot": "falhas-ia-08-http200-telemetria-failure-e-circuit-open-registrados.png"
+  },
+  {
+    "passo": 9,
+    "cenario": "Auditoria segue funcionando sem a IA",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"finding_id\":\"4\",\"contract_id\":\"CT-001\",\"subject_type\":\"INVOICE_LINE\",\"subject_key\":\"MIRO-1006:494181d1e44135965f30#1\",\"rule_code\":\"ESTORNO_EXCEDENTE\",\"severi",
+    "screenshot": "falhas-ia-09-http200-auditoria-segue-funcionando-sem-a-ia.png"
+  }
+]

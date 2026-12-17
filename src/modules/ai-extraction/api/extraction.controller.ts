@@ -18,6 +18,7 @@ export class ExtractionController {
   @Post('process')
   @HttpCode(200)
   @ApiOperation({ summary: 'Processa a fila de documentos novos/alterados com a IA (gera propostas para revisão)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
   process(@Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number) {
     return this.extraction.processPending(Math.min(limit, 200));
   }

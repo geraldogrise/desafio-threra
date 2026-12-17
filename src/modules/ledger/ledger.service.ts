@@ -132,6 +132,8 @@ export class LedgerService {
   }
 
   async entries(contractId: string) {
+    const exists = await this.db.query('SELECT 1 FROM auditoria.contracts WHERE contract_id = $1', [contractId]);
+    if (!exists.rowCount) throw new NotFoundError(`Contrato ${contractId} não encontrado`);
     return (
       await this.db.query(
         `SELECT entry_id, entry_type, ceiling_delta, consumed_delta, available_after, idempotency_key, source_ref, created_at

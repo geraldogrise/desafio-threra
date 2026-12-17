@@ -18,7 +18,10 @@
     "test": "jest --config jest.config.js",
     "test:cov": "jest --config jest.config.js --coverage",
     "test:int": "jest --config jest.int.config.js --runInBand",
-    "test:all": "npm run test && npm run test:int"
+    "test:all": "npm run test && npm run test:int",
+    "api:tour": "ts-node --transpile-only scripts/api-tour.ts",
+    "evidencias:swagger": "node scripts/evidencias/swagger-tour.js normal docs/evidencias/swagger",
+    "evidencias:swagger-falhas-ia": "node scripts/evidencias/swagger-tour.js falhas-ia docs/evidencias/swagger"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
@@ -42,6 +45,7 @@
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
     "jest": "^29.7.0",
+    "playwright-core": "^1.66.0",
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2"

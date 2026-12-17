@@ -35,6 +35,8 @@ export class AuditController {
   @ApiQuery({ name: 'severity', required: false, enum: ['INFO', 'WARNING', 'CRITICAL'] })
   @ApiQuery({ name: 'status', required: false, enum: ['OPEN', 'RESOLVED_BY_REAUDIT'] })
   @ApiQuery({ name: 'ruleCode', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 200 })
+  @ApiQuery({ name: 'offset', required: false, type: Number, example: 0 })
   findings(
     @Query('contractId') contractId?: string,
     @Query('severity') severity?: string,

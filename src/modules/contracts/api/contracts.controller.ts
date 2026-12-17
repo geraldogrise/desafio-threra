@@ -12,6 +12,10 @@ export class ContractsController {
 
   @Get()
   @ApiOperation({ summary: 'Lista contratos consolidados com contagem de achados críticos e propostas pendentes' })
+  @ApiQuery({ name: 'category', required: false, example: 'LIMPEZA' })
+  @ApiQuery({ name: 'regional', required: false, example: 'SUL' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 50 })
+  @ApiQuery({ name: 'offset', required: false, type: Number, example: 0 })
   list(
     @Query('category') category?: string,
     @Query('regional') regional?: string,

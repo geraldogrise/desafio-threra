@@ -1,0 +1,362 @@
+[
+  {
+    "passo": 1,
+    "cenario": "Saúde da API",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"status\":\"ok\"}",
+    "screenshot": "normal-01-http200-saude-da-api.png"
+  },
+  {
+    "passo": 2,
+    "cenario": "Ingestão das 5 tabelas de origem (+ auditoria)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"report\":{\"startedAt\":\"2026-12-17T16:06:54.567Z\",\"finishedAt\":\"2026-12-17T16:06:55.535Z\",\"contracts\":{\"read\":4,\"inserted\":3,\"updated\":0,\"unchanged\":0,\"rejected",
+    "screenshot": "normal-02-http200-ingestao-das-5-tabelas-de-origem-auditoria.png"
+  },
+  {
+    "passo": 3,
+    "cenario": "Erros DA ORIGEM: linhas rejeitadas com motivo (31/02, contrato inexistente)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"rejection_id\":\"1\",\"source_table\":\"tb_contratos_mestre\",\"source_key\":\"CT-004\",\"reason\":\"Data inválida: \\\"31/02/2024\\\"\",\"raw\":{\"cd_contrato\":\"CT-004\",\"cd_regio",
+    "screenshot": "normal-03-http200-erros-da-origem-linhas-rejeitadas-com-motivo-31-02-contrato-inexistent.png"
+  },
+  {
+    "passo": 4,
+    "cenario": "Achados críticos encontrados pela auditoria",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"finding_id\":\"4\",\"contract_id\":\"CT-001\",\"subject_type\":\"INVOICE_LINE\",\"subject_key\":\"MIRO-1006:494181d1e44135965f30#1\",\"rule_code\":\"ESTORNO_EXCEDENTE\",\"severi",
+    "screenshot": "normal-04-http200-achados-criticos-encontrados-pela-auditoria.png"
+  },
+  {
+    "passo": 5,
+    "cenario": "Estado do CT-001 em 05/04/2024 — ainda ATIVO (IA não aprovada)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"contractId\":\"CT-001\",\"date\":\"2024-04-05\",\"asOf\":\"2026-12-17T16:07:12.370Z\",\"status\":\"ATIVO\",\"term\":{\"start\":\"2024-01-01\",\"originalEnd\":\"2024-12-31\",\"currentEn",
+    "screenshot": "normal-05-http200-estado-do-ct-001-em-05-04-2024-ainda-ativo-ia-nao-aprovada.png"
+  },
+  {
+    "passo": 6,
+    "cenario": "ERRO 404 — contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Contrato NAO-EXISTE não encontrado\"}",
+    "screenshot": "normal-06-http404-erro-404-contrato-inexistente.png"
+  },
+  {
+    "passo": 7,
+    "cenario": "ERRO 422 — data que não existe no calendário (31/02)",
+    "esperado": 422,
+    "obtido": 422,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":422,\"error\":\"VALIDATION\",\"message\":\"Data inválida: \\\"31/02/2024\\\"\"}",
+    "screenshot": "normal-07-http422-erro-422-data-que-nao-existe-no-calendario-31-02.png"
+  },
+  {
+    "passo": 8,
+    "cenario": "ERRO 422 — data em formato inválido",
+    "esperado": 422,
+    "obtido": 422,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":422,\"error\":\"VALIDATION\",\"message\":\"Data inválida: \\\"amanha\\\"\"}",
+    "screenshot": "normal-08-http422-erro-422-data-em-formato-invalido.png"
+  },
+  {
+    "passo": 9,
+    "cenario": "ERRO 422 — asOf (instante de conhecimento) inválido",
+    "esperado": 422,
+    "obtido": 422,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":422,\"error\":\"VALIDATION\",\"message\":\"Data inválida: \\\"ontem\\\"\"}",
+    "screenshot": "normal-09-http422-erro-422-asof-instante-de-conhecimento-invalido.png"
+  },
+  {
+    "passo": 10,
+    "cenario": "ERRO 404 — linha do tempo de contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Contrato NAO-EXISTE não encontrado\"}",
+    "screenshot": "normal-10-http404-erro-404-linha-do-tempo-de-contrato-inexistente.png"
+  },
+  {
+    "passo": 11,
+    "cenario": "ERRO 404 — saldo de contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Conta de saldo do contrato NAO-EXISTE não encontrada\"}",
+    "screenshot": "normal-11-http404-erro-404-saldo-de-contrato-inexistente.png"
+  },
+  {
+    "passo": 12,
+    "cenario": "ERRO 404 — razão de contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Contrato NAO-EXISTE não encontrado\"}",
+    "screenshot": "normal-12-http404-erro-404-razao-de-contrato-inexistente.png"
+  },
+  {
+    "passo": 13,
+    "cenario": "ERRO 404 — auditar contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Contrato NAO-EXISTE não encontrado\"}",
+    "screenshot": "normal-13-http404-erro-404-auditar-contrato-inexistente.png"
+  },
+  {
+    "passo": 14,
+    "cenario": "ERRO 404 — memória de cálculo de contrato inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Contrato NAO-EXISTE não encontrado\"}",
+    "screenshot": "normal-14-http404-erro-404-memoria-de-calculo-de-contrato-inexistente.png"
+  },
+  {
+    "passo": 15,
+    "cenario": "IA extrai eventos dos documentos jurídicos",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"claimed\":6,\"extracted\":6,\"cacheHits\":1,\"proposals\":7,\"discardedUngrounded\":0,\"retryScheduled\":0,\"failed\":0,\"deferredCircuitOpen\":0}",
+    "screenshot": "normal-15-http200-ia-extrai-eventos-dos-documentos-juridicos.png"
+  },
+  {
+    "passo": 16,
+    "cenario": "Propostas da IA aguardando revisão humana",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"proposal_id\":\"1\",\"contract_id\":\"CT-001\",\"event_type\":\"SUSPENSAO\",\"payload\":{\"event\":{\"tipo\":\"SUSPENSAO\",\"data_fim\":\"2024-04-15\",\"confianca\":0.95,\"data_inicio",
+    "screenshot": "normal-16-http200-propostas-da-ia-aguardando-revisao-humana.png"
+  },
+  {
+    "passo": 17,
+    "cenario": "Auditora APROVA a suspensão (proposta 1)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"proposalId\":\"1\",\"status\":\"APPROVED\",\"appliedRefs\":{\"kind\":\"EVENT\",\"id\":\"3\",\"naturalKey\":\"SUSPENSAO:CT-001:2024-04-01:2024-04-15\"},\"corrected\":false}",
+    "screenshot": "normal-17-http200-auditora-aprova-a-suspensao-proposta-1.png"
+  },
+  {
+    "passo": 18,
+    "cenario": "ERRO 409 — segunda aprovação da mesma proposta",
+    "esperado": 409,
+    "obtido": 409,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":409,\"error\":\"CONFLICT\",\"message\":\"Proposta 1 já revisada (APPROVED por ana.auditora)\"}",
+    "screenshot": "normal-18-http409-erro-409-segunda-aprovacao-da-mesma-proposta.png"
+  },
+  {
+    "passo": 19,
+    "cenario": "ERRO 409 — rejeitar proposta já aprovada",
+    "esperado": 409,
+    "obtido": 409,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":409,\"error\":\"CONFLICT\",\"message\":\"Proposta 1 já revisada (APPROVED por ana.auditora)\"}",
+    "screenshot": "normal-19-http409-erro-409-rejeitar-proposta-ja-aprovada.png"
+  },
+  {
+    "passo": 20,
+    "cenario": "ERRO 404 — aprovar proposta inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Proposta 999 não encontrada\"}",
+    "screenshot": "normal-20-http404-erro-404-aprovar-proposta-inexistente.png"
+  },
+  {
+    "passo": 21,
+    "cenario": "ERRO 404 — rejeitar proposta inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Proposta 999 não encontrada\"}",
+    "screenshot": "normal-21-http404-erro-404-rejeitar-proposta-inexistente.png"
+  },
+  {
+    "passo": 22,
+    "cenario": "ERRO 400 — revisor vazio",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"reviewer should not be empty\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+    "screenshot": "normal-22-http400-erro-400-revisor-vazio.png"
+  },
+  {
+    "passo": 23,
+    "cenario": "ERRO 400 — campo não permitido no corpo",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"property hack should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+    "screenshot": "normal-23-http400-erro-400-campo-nao-permitido-no-corpo.png"
+  },
+  {
+    "passo": 24,
+    "cenario": "ERRO 400 — corpo sem revisor",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"reviewer must be shorter than or equal to 120 characters\",\"reviewer should not be empty\",\"reviewer must be a string\"],\"error\":\"Bad Request\",\"status",
+    "screenshot": "normal-24-http400-erro-400-corpo-sem-revisor.png"
+  },
+  {
+    "passo": 25,
+    "cenario": "ERRO 400 — JSON malformado",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":\"Expected double-quoted property name in JSON at position 21 (line 1 column 22)\",\"error\":\"Bad Request\",\"statusCode\":400}",
+    "screenshot": "normal-25-http400-erro-400-json-malformado.png"
+  },
+  {
+    "passo": 26,
+    "cenario": "ERRO 400 — correções devem ser um objeto",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"corrections must be an object\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+    "screenshot": "normal-26-http400-erro-400-correcoes-devem-ser-um-objeto.png"
+  },
+  {
+    "passo": 27,
+    "cenario": "ERRO 422 — correção com data inexistente",
+    "esperado": 422,
+    "obtido": 422,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":422,\"error\":\"VALIDATION\",\"message\":\"Correções inválidas\",\"details\":[{\"code\":\"custom\",\"message\":\"data de calendário inexistente\",\"path\":[\"data_cort",
+    "screenshot": "normal-27-http422-erro-422-correcao-com-data-inexistente.png"
+  },
+  {
+    "passo": 28,
+    "cenario": "ERRO 422 — revisor tenta trocar o tipo do evento",
+    "esperado": 422,
+    "obtido": 422,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":422,\"error\":\"VALIDATION\",\"message\":\"O tipo do evento não pode ser alterado na revisão; rejeite e registre o correto.\"}",
+    "screenshot": "normal-28-http422-erro-422-revisor-tenta-trocar-o-tipo-do-evento.png"
+  },
+  {
+    "passo": 29,
+    "cenario": "Aprova o encerramento antecipado do CT-002 (proposta 2)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"proposalId\":\"2\",\"status\":\"APPROVED\",\"appliedRefs\":{\"kind\":\"EVENT\",\"id\":\"4\",\"naturalKey\":\"ENCERRAMENTO_ANTECIPADO:CT-002:2024-06-30\"},\"corrected\":false}",
+    "screenshot": "normal-29-http200-aprova-o-encerramento-antecipado-do-ct-002-proposta-2.png"
+  },
+  {
+    "passo": 30,
+    "cenario": "ERRO 409 — mesmo encerramento vindo de outro documento (duplicado)",
+    "esperado": 409,
+    "obtido": 409,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":409,\"error\":\"CONFLICT\",\"message\":\"Fato já registrado para o contrato (ENCERRAMENTO_ANTECIPADO:CT-002:2024-06-30). Rejeite a proposta como DUPLICAD",
+    "screenshot": "normal-30-http409-erro-409-mesmo-encerramento-vindo-de-outro-documento-duplicado.png"
+  },
+  {
+    "passo": 31,
+    "cenario": "ERRO 400 — motivo de rejeição fora da lista",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"reasonCode must be one of the following values: TEXTO_NAO_SUSTENTA, DATA_INCORRETA, VALOR_INCORRETO, DUPLICADO, FORA_DE_ESCOPO, OUTRO\"],\"error\":\"Ba",
+    "screenshot": "normal-31-http400-erro-400-motivo-de-rejeicao-fora-da-lista.png"
+  },
+  {
+    "passo": 32,
+    "cenario": "ERRO 400 — rejeição sem revisor",
+    "esperado": 400,
+    "obtido": 400,
+    "ok": "OK",
+    "resposta": "{\"message\":[\"reviewer must be shorter than or equal to 120 characters\",\"reviewer should not be empty\",\"reviewer must be a string\"],\"error\":\"Bad Request\",\"status",
+    "screenshot": "normal-32-http400-erro-400-rejeicao-sem-revisor.png"
+  },
+  {
+    "passo": 33,
+    "cenario": "Rejeita a duplicata com motivo estruturado",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"proposalId\":\"3\",\"status\":\"REJECTED\"}",
+    "screenshot": "normal-33-http200-rejeita-a-duplicata-com-motivo-estruturado.png"
+  },
+  {
+    "passo": 34,
+    "cenario": "ERRO 409 — aprovar proposta já rejeitada",
+    "esperado": 409,
+    "obtido": 409,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":409,\"error\":\"CONFLICT\",\"message\":\"Proposta 3 já revisada (REJECTED por ana.auditora)\"}",
+    "screenshot": "normal-34-http409-erro-409-aprovar-proposta-ja-rejeitada.png"
+  },
+  {
+    "passo": 35,
+    "cenario": "ERRO 404 — reprocessar documento que não falhou",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Documento 1 não está em FAILED/RETRY\"}",
+    "screenshot": "normal-35-http404-erro-404-reprocessar-documento-que-nao-falhou.png"
+  },
+  {
+    "passo": 36,
+    "cenario": "ERRO 404 — reprocessar documento inexistente",
+    "esperado": 404,
+    "obtido": 404,
+    "ok": "OK",
+    "resposta": "{\"statusCode\":404,\"error\":\"NOT_FOUND\",\"message\":\"Documento 999 não está em FAILED/RETRY\"}",
+    "screenshot": "normal-36-http404-erro-404-reprocessar-documento-inexistente.png"
+  },
+  {
+    "passo": 37,
+    "cenario": "Estado do CT-001 em 05/04/2024 — agora SUSPENSO",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"contractId\":\"CT-001\",\"date\":\"2024-04-05\",\"asOf\":\"2026-12-17T16:09:48.913Z\",\"status\":\"SUSPENSO\",\"term\":{\"start\":\"2024-01-01\",\"originalEnd\":\"2024-12-31\",\"curren",
+    "screenshot": "normal-37-http200-estado-do-ct-001-em-05-04-2024-agora-suspenso.png"
+  },
+  {
+    "passo": 38,
+    "cenario": "Linha do tempo do CT-002 — ENCERRADO após 30/06/2024",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"contractId\":\"CT-002\",\"asOf\":\"2026-12-17T16:09:53.714Z\",\"periods\":[{\"from\":\"2024-01-01\",\"to\":\"2024-06-30\",\"status\":\"ATIVO\"},{\"from\":\"2024-07-01\",\"to\":null,\"sta",
+    "screenshot": "normal-38-http200-linha-do-tempo-do-ct-002-encerrado-apos-30-06-2024.png"
+  },
+  {
+    "passo": 39,
+    "cenario": "Saldo do CT-002 — estourado, mas consistente com o razão",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "{\"contractId\":\"CT-002\",\"ceiling\":\"50000.00\",\"consumed\":\"65500.00\",\"available\":\"-15500.00\",\"version\":5,\"entries\":5,\"consistent\":true}",
+    "screenshot": "normal-39-http200-saldo-do-ct-002-estourado-mas-consistente-com-o-razao.png"
+  },
+  {
+    "passo": 40,
+    "cenario": "Uso da IA (FinOps)",
+    "esperado": 200,
+    "obtido": 200,
+    "ok": "OK",
+    "resposta": "[{\"provider\":\"mock\",\"model\":\"mock-regex-v1\",\"prompt_version\":\"legal-extraction/v1\",\"outcome\":\"CACHE_HIT\",\"calls\":1,\"input_tokens\":0,\"output_tokens\":0,\"avg_laten",
+    "screenshot": "normal-40-http200-uso-da-ia-finops.png"
+  }
+]

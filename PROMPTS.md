@@ -14,6 +14,10 @@ interativa, a partir do PDF do desafio.
 | 3 | "Sim, faça o commit inicial." | Commit inicial do repositório. |
 | 4 | "Confira se está tudo de acordo com o pedido." | Checklist contra o PDF; clone limpo do repositório seguindo apenas o README (instalação, build, seed, migração, demo e testes). |
 | 5 | "Coloque os prompts que eu corrigi e por quê; faça os testes de mesa completos para verificar tudo e rode todos eles." | Esta seção; `TESTES_DE_MESA.md` + teste executável `desk-check.int-spec.ts`. |
+| 6 | "Faça teste me mostrando na tela cada endpoint; qual arquitetura foi escolhida (hexagonal, DDD, SOLID)? Pode me explicar?" | Chamadas reais a todos os endpoints e explicação da arquitetura com referências ao código. |
+| 7 | "Me mostre a API funcionando e você fazendo as chamadas" → "Não, faça abrindo o Swagger" | API em execução e chamadas `curl`; depois, Swagger aberto no navegador. |
+| 8 | "Me mostre você usando o Swagger, com todos os cenários de erro possíveis" → "Salve isso em screenshots" | Roteiro Playwright no Edge visível: 49 cenários (40 de negócio/validação + 9 de falha da IA), um screenshot por passo em `docs/evidencias/`. |
+| 9 | "Suba em uma branch separada tudo isso, como uma feature do desafio" | Branch `feature/desafio-auditoria-contratual`. |
 
 ### Decisões que o agente tomou e o candidato validou
 
@@ -32,7 +36,9 @@ interativa, a partir do PDF do desafio.
 | 4 | `ECONNRESET` intermitente ao conectar no Postgres | Em Docker no Windows, `localhost` resolve para IPv6 (`::1`), que é instável no proxy de portas. | Execução da demo | URLs com `127.0.0.1`. |
 | 5 | Preço e ciclo de vida do Gemini 2.5 Flash | O valor da estimativa FinOps não podia vir de memória, e uma fonte aponta descontinuação em out/2026. | Pesquisa web | Valores conferidos; modelo configurável em `AI_MODEL`, com o risco registrado no ARCHITECTURE.md. |
 | 6 | Teto de 31/12/2023 calculado à mão como 1.100.000 | Erro no **cálculo manual**, não no sistema: o aditivo 1 só vale a partir do início do contrato (01/01/2024), então antes dele o teto é 1.000.000. | Teste de mesa falhou | Tabela e teste corrigidos para 1.000.000. |
-| 7 | Valores esperados dos testes validavam só os casos isolados | Faltava provar o comportamento combinado sobre a massa inteira (ordem, saldo acumulado, aprovações). | Pedido do prompt 5 | Testes de mesa calculados à mão e conferidos linha a linha por teste automatizado. |
+| 7 | `GET /contracts/{id}/ledger` devolvia `[]` (200) para contrato inexistente | Inconsistente com os demais endpoints (404); o cliente não distinguiria "sem lançamentos" de "contrato não existe". | Mapeamento dos cenários de erro para o Swagger | Retorna 404; teste de regressão cobre todos os 404 por contrato. |
+| 8 | Swagger marcava como **obrigatórios** `limit` (`/extractions/process`) e `category`/`regional` (`/contracts`); `limit`/`offset` não apareciam | Sem `@ApiQuery({ required: false })` o Nest documenta parâmetros como obrigatórios: pelo Swagger era impossível processar a fila sem preencher `limit`. Os testes não pegavam porque chamam a API direto, sem passar pelo Swagger. | Roteiro no Swagger travou no passo 15 | Parâmetros opcionais documentados; só `date` (de `/state`) é obrigatório. |
+| 9 | Valores esperados dos testes validavam só os casos isolados | Faltava provar o comportamento combinado sobre a massa inteira (ordem, saldo acumulado, aprovações). | Pedido do prompt 5 | Testes de mesa calculados à mão e conferidos linha a linha por teste automatizado. |
 
 > Ajustes manuais feitos diretamente pelo candidato, se houver, devem ser acrescentados aqui com o mesmo formato
 > (o quê, por quê, como foi verificado).

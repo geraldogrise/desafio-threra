@@ -213,6 +213,13 @@ describe('Pipeline completo (PostgreSQL)', () => {
     expect(bad.status).toBe(400);
     const usage = await http(app, 'GET', '/extractions/usage');
     expect(usage.body.map((u: { outcome: string }) => u.outcome).sort()).toEqual(['CACHE_HIT', 'SUCCESS']);
-    expect((await http(app, 'GET', '/contracts/NAO-EXISTE/timeline')).status).toBe(404);
+    for (const path of ['/contracts/NAO-EXISTE/timeline', '/contracts/NAO-EXISTE/balance', '/contracts/NAO-EXISTE/ledger',
+      '/contracts/NAO-EXISTE/state?date=2024-01-01', '/audits/contracts/NAO-EXISTE/preview']) {
+      expect([path, (await http(app, 'GET', path)).status]).toEqual([path, 404]);
+    }
+    expect((await http(app, 'POST', '/audits/contracts/NAO-EXISTE')).status).toBe(404);
+    expect((await http(app, 'POST', '/extractions/proposals/999/approve', { reviewer: 'ana' })).status).toBe(404);
+    expect((await http(app, 'POST', '/extractions/documents/999/requeue')).status).toBe(404);
+    expect((await http(app, 'GET', '/contracts/CT-001/state?date=2024-01-01&asOf=ontem')).status).toBe(422);
   });
 });

@@ -7,6 +7,7 @@ determinístico, regras por categoria e pipeline de IA (Gemini) com aprovação 
 - Arquitetura, DER, FinOps e escala: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Uso de IA (desenvolvimento e produção): [PROMPTS.md](PROMPTS.md)
 - Testes de mesa (cálculos à mão, conferidos por teste automatizado): [TESTES_DE_MESA.md](TESTES_DE_MESA.md)
+- Evidências no Swagger (49 cenários, um screenshot por passo): [docs/evidencias](docs/evidencias/README.md)
 
 ## Requisitos
 
@@ -58,6 +59,18 @@ npm run test:cov     # cobertura
 | Aprovação humana: correções, duplicatas, dupla aprovação | `review.service.spec`, `pipeline.int-spec` |
 | Testes de mesa: cada linha de fatura dos 3 contratos, estado por data, contagens de IA | `desk-check.int-spec` |
 | Concorrência: débitos paralelos, idempotência, auditorias, workers, aprovações, ingestões | `concurrency.int-spec` |
+
+### Evidências visuais no Swagger
+
+```bash
+npm run start                                             # API em http://localhost:3000
+npm run evidencias:swagger                                # 40 cenários (Edge visível) -> docs/evidencias/swagger
+# Falhas da IA: reinicie a API com
+#   MOCK_AI_FAILURE_RATE=1 AI_MAX_RETRIES=0 AI_CIRCUIT_FAILURE_THRESHOLD=3 EXTRACTION_MAX_ATTEMPTS=1
+npm run evidencias:swagger-falhas-ia
+```
+Zere o banco antes de cada fase (`npm run db:seed-source && npm run db:migrate -- --reset`).
+Também há `npm run api:tour`, que faz as mesmas chamadas e mostra o resultado no terminal.
 
 ## Principais endpoints
 
