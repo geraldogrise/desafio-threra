@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, empty] # main roda este mesmo CI dentro do Deploy
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  qualidade:
+    name: Tipos, lint, formatação e testes unitários
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  integracao:
+    name: Testes de integração e imagem (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: auditoria
+          POSTGRES_PASSWORD: auditoria
+          POSTGRES_DB: auditoria
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U auditoria -d auditoria"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://auditoria:auditoria@127.0.0.1:5433/auditoria
+      SOURCE_DATABASE_URL: postgres://origem_leitura:origem_leitura@127.0.0.1:5433/auditoria
+      AI_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:int
+      - run: docker build -t auditoria:ci .
+      - name: Imagem executa migração, ingestão, extração e API
+        run: |
+          npm run db:seed-source
+          run() { docker run --network host -e DATABASE_URL -e SOURCE_DATABASE_URL -e AI_PROVIDER "$@"; }
+          for cmd in migrate ingest extract; do run --rm auditoria:ci node dist/cli.js "$cmd"; done
+          run -d --name api -e PORT=8080 auditoria:ci
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+          curl --fail --silent --show-error http://127.0.0.1:8080/contracts/CT-001/balance
+      - if: failure()
+        run: docker logs api || true
+
+  terraform:
+    name: Terraform (fmt, validate, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        dir: [infra/bootstrap, infra/gcp]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -diff -recursive
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test # provedores simulados: não acessa a GCP

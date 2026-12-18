@@ -7,6 +7,7 @@ determinístico, regras por categoria e pipeline de IA (Gemini) com aprovação 
 - Arquitetura, DER, FinOps e escala: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Uso de IA (desenvolvimento e produção): [PROMPTS.md](PROMPTS.md)
 - Testes de mesa (cálculos à mão, conferidos por teste automatizado): [TESTES_DE_MESA.md](TESTES_DE_MESA.md)
+- CI/CD (GitHub Actions) e infraestrutura na GCP (Terraform): [infra/README.md](infra/README.md)
 - Evidências no Swagger (49 cenários, um screenshot por passo): [branch `extras`](https://github.com/geraldogrise/desafio-threra/tree/extras/docs/evidencias)
 
 ## Requisitos
@@ -29,7 +30,7 @@ npm run start:dev               # API em http://localhost:3000, Swagger em /docs
 
 ```dotenv
 AI_PROVIDER=gemini
-AI_MODEL=gemini-2.5-flash             # confira o modelo vigente
+AI_MODEL=gemini-3.8-flash             # confira o modelo vigente
 GEMINI_API_KEY=...                    # ou:
 GOOGLE_GENAI_USE_VERTEXAI=true
 GOOGLE_CLOUD_PROJECT=meu-projeto      # credenciais via `gcloud auth application-default login`

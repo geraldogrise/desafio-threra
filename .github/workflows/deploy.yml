@@ -1,0 +1,95 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-gcp
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Os jobs abaixo só rodam depois que as variáveis do repositório forem criadas (infra/README.md).
+  infra:
+    name: Terraform apply
+    needs: ci
+    if: vars.GCP_PROJECT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: gcp
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/gcp
+    env:
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION }}
+      TF_VAR_deployer_email: ${{ vars.GCP_DEPLOYER_SA }}
+      TF_VAR_source_database_url: ${{ secrets.SOURCE_DATABASE_URL }}
+      STATE_BUCKET: ${{ vars.GCP_TF_STATE_BUCKET }}
+    outputs:
+      image: ${{ steps.out.outputs.image }}
+      service: ${{ steps.out.outputs.service }}
+      jobs: ${{ steps.out.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TERRAFORM_SA }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform plan -input=false -out=deploy.tfplan
+      - run: terraform apply -input=false deploy.tfplan
+      - id: out
+        run: |
+          image=$(terraform output -raw image_repository)
+          service=$(terraform output -raw service_name)
+          jobs=$(terraform output -json job_names | jq -r 'join(" ")')
+          printf 'image=%s\nservice=%s\njobs=%s\n' "$image" "$service" "$jobs" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Imagem, migração e nova revisão
+    needs: infra
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: gcp
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ needs.infra.outputs.image }}:${{ github.sha }}
+      SERVICE: ${{ needs.infra.outputs.service }}
+      JOBS: ${{ needs.infra.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+      - run: docker build -t "$IMAGE" .
+      - run: docker push "$IMAGE"
+      - name: Atualiza os jobs
+        run: for job in $JOBS; do gcloud run jobs update "$job" --image "$IMAGE" --region "$REGION" --quiet; done
+      - name: Migra o banco antes de publicar a API
+        run: gcloud run jobs execute "${SERVICE}-migrate" --region "$REGION" --wait
+      - name: Publica a API
+        run: gcloud run services update "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet
