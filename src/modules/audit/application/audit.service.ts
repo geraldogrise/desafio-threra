@@ -68,7 +68,8 @@ export class AuditService implements ContractChangeListener {
           idempotencyKey: `LINE:${line.lineKey}`,
           sourceRef: `tb_faturas_sap:${line.miroDoc}`,
         });
-        r.applied ? posted++ : alreadyPosted++;
+        if (r.applied) posted++;
+        else alreadyPosted++;
       }
 
       const count = (s: string) => result.findings.filter((f) => f.severity === s).length;
@@ -77,7 +78,13 @@ export class AuditService implements ContractChangeListener {
         runId,
         rulesetVersion: RULESET_VERSION,
         policyKey: result.policyKey,
-        findings: { total: result.findings.length, critical: count('CRITICAL'), warning: count('WARNING'), info: count('INFO'), resolved },
+        findings: {
+          total: result.findings.length,
+          critical: count('CRITICAL'),
+          warning: count('WARNING'),
+          info: count('INFO'),
+          resolved,
+        },
         ledger: { posted, alreadyPosted },
         totals: result.totals,
       };
@@ -105,7 +112,9 @@ export class AuditService implements ContractChangeListener {
     const contract = await this.contracts.loadAggregate(contractId);
     if (!contract) throw new NotFoundError(`Contrato ${contractId} não encontrado`);
     const lines = await this.repo.invoiceLines(this.db.pool, contractId);
-    const measurements = await this.repo.measurements(this.db.pool, [...new Set(lines.map((l) => l.boletimId).filter((b): b is string => !!b))]);
+    const measurements = await this.repo.measurements(this.db.pool, [
+      ...new Set(lines.map((l) => l.boletimId).filter((b): b is string => !!b)),
+    ]);
     const policy = this.registry.resolve(await this.repo.categoryConfig(this.db.pool, contract.base.categoryCode));
     return this.engine.audit({ contract, invoiceLines: lines, measurements, policy, asOf });
   }

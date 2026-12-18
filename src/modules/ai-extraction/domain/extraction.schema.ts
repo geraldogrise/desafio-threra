@@ -38,7 +38,11 @@ export const suspensaoSchema = z
   .object({ tipo: z.literal('SUSPENSAO'), data_inicio: isoDate, data_fim: isoDate.nullable(), ...common })
   .refine((e) => e.data_fim === null || e.data_fim >= e.data_inicio, 'data_fim anterior a data_inicio');
 
-export const encerramentoSchema = z.object({ tipo: z.literal('ENCERRAMENTO_ANTECIPADO'), data_corte: isoDate, ...common });
+export const encerramentoSchema = z.object({
+  tipo: z.literal('ENCERRAMENTO_ANTECIPADO'),
+  data_corte: isoDate,
+  ...common,
+});
 
 export const prorrogacaoSchema = z.object({ tipo: z.literal('PRORROGACAO'), nova_data_fim: isoDate, ...common });
 
@@ -98,7 +102,10 @@ export interface ParsedExtraction {
  * JSON malformado ou sem a raiz `eventos` => erro (InvalidLlmOutputError).
  */
 export class InvalidLlmOutputError extends Error {
-  constructor(message: string, readonly raw: string) {
+  constructor(
+    message: string,
+    readonly raw: string,
+  ) {
     super(message);
     this.name = 'InvalidLlmOutputError';
   }
@@ -107,7 +114,10 @@ export class InvalidLlmOutputError extends Error {
 export function parseExtraction(rawText: string): ParsedExtraction {
   let json: unknown;
   try {
-    const cleaned = rawText.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '');
+    const cleaned = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```$/, '');
     json = JSON.parse(cleaned);
   } catch {
     throw new InvalidLlmOutputError('Resposta da IA não é JSON válido', rawText);
@@ -135,5 +145,7 @@ export function parseExtraction(rawText: string): ParsedExtraction {
 function stripNulls(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object') return raw;
   const keep = new Set(['data_fim', 'data_vigencia', 'numero_aditivo']);
-  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([k, v]) => v !== null || keep.has(k)));
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).filter(([k, v]) => v !== null || keep.has(k)),
+  );
 }

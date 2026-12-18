@@ -23,8 +23,15 @@ import { AuditRepository } from './infra/audit.repository';
     AuditRepository,
     AuditService,
     { provide: AUDIT_ENGINE, useFactory: () => new AuditEngine() },
-    { provide: CATEGORY_POLICIES, useFactory: (): CategoryPolicy[] => [new LinearSlaPolicy(), new BandedSlaPolicy(), new LocacaoPolicy()] },
-    { provide: CategoryPolicyRegistry, inject: [CATEGORY_POLICIES], useFactory: (p: CategoryPolicy[]) => new CategoryPolicyRegistry(p) },
+    {
+      provide: CATEGORY_POLICIES,
+      useFactory: (): CategoryPolicy[] => [new LinearSlaPolicy(), new BandedSlaPolicy(), new LocacaoPolicy()],
+    },
+    {
+      provide: CategoryPolicyRegistry,
+      inject: [CATEGORY_POLICIES],
+      useFactory: (p: CategoryPolicy[]) => new CategoryPolicyRegistry(p),
+    },
   ],
   exports: [AuditService],
 })

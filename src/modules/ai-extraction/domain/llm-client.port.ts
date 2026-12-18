@@ -22,7 +22,10 @@ export const LLM_CLIENT = Symbol('LLM_CLIENT');
 
 /** Falha temporária (429, 5xx, rede, timeout): vale repetir. */
 export class LlmTransientError extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
     super(message);
     this.name = 'LlmTransientError';
   }
@@ -30,7 +33,10 @@ export class LlmTransientError extends Error {
 
 /** Falha definitiva (400, 401, 403, safety block): repetir não resolve. */
 export class LlmPermanentError extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
     super(message);
     this.name = 'LlmPermanentError';
   }

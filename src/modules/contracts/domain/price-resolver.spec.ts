@@ -24,9 +24,13 @@ describe('PriceResolver — resolução temporal da LPU pela data de competênci
     const retro = lpu('IT-1', '115', '2024-10-01', null, 3, { recordedAt: new Date('2025-01-20T00:00:00Z') });
     const competence = d('2024-11-10');
     // O que o sistema sabia no momento da emissão da NF (antes do aditivo):
-    expect(PriceResolver.resolve([v0, retro], 'IT-1', competence, new Date('2024-11-20T00:00:00Z'))!.version.unitPrice).toBe('100');
+    expect(
+      PriceResolver.resolve([v0, retro], 'IT-1', competence, new Date('2024-11-20T00:00:00Z'))!.version.unitPrice,
+    ).toBe('100');
     // O que se sabe hoje:
-    expect(PriceResolver.resolve([v0, retro], 'IT-1', competence, new Date('2025-02-01T00:00:00Z'))!.version.unitPrice).toBe('115');
+    expect(
+      PriceResolver.resolve([v0, retro], 'IT-1', competence, new Date('2025-02-01T00:00:00Z'))!.version.unitPrice,
+    ).toBe('115');
   });
 
   it('mesma data de início: o aditivo de número maior prevalece (desempate determinístico)', () => {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 /** Serialização JSON canônica (chaves ordenadas) para hashes estáveis. */
 export function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_k, v) =>
+  return JSON.stringify(value, (_k, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
       ? Object.keys(v)
           .sort()

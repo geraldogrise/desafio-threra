@@ -9,7 +9,8 @@ import { DomainExceptionFilter } from '../../src/shared/http/domain-exception.fi
 
 loadDotEnv();
 
-const ADMIN_URL = process.env.TEST_ADMIN_URL ?? process.env.DATABASE_URL ?? 'postgres://auditoria:auditoria@127.0.0.1:5433/auditoria';
+const ADMIN_URL =
+  process.env.TEST_ADMIN_URL ?? process.env.DATABASE_URL ?? 'postgres://auditoria:auditoria@127.0.0.1:5433/auditoria';
 const TEST_DB = process.env.TEST_DB_NAME ?? 'auditoria_test';
 
 const withDb = (url: string, db: string, user?: string) => {
@@ -47,7 +48,10 @@ export async function createApp(): Promise<INestApplication> {
     AI_PROVIDER: 'mock',
     MOCK_AI_FAILURE_RATE: '0',
   });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(APP_CONFIG).useValue(config).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(APP_CONFIG)
+    .useValue(config)
+    .compile();
   const app = moduleRef.createNestApplication({ logger: ['error'] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new DomainExceptionFilter());

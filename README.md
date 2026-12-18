@@ -45,6 +45,14 @@ npm run test:int     # 24 testes de integração (inclui os testes de mesa) no P
 npm run test:cov     # cobertura
 ```
 
+Qualidade de código (ESLint com regras *type-checked* do `typescript-eslint` + Prettier):
+
+```bash
+npm run lint         # ESLint (inclui no-floating-promises, no-misused-promises, no-unsafe-*)
+npm run format:check # Prettier
+npm run check        # tipos + lint + formatação + testes unitários
+```
+
 | Cenário de borda | Onde é testado |
 |---|---|
 | Datas `DD/MM/YYYY`, datas inexistentes (31/02) | `iso-date.spec`, `pipeline.int-spec` |

@@ -18,6 +18,7 @@ interativa, a partir do PDF do desafio.
 | 7 | "Me mostre a API funcionando e você fazendo as chamadas" → "Não, faça abrindo o Swagger" | API em execução e chamadas `curl`; depois, Swagger aberto no navegador. |
 | 8 | "Me mostre você usando o Swagger, com todos os cenários de erro possíveis" → "Salve isso em screenshots" | Roteiro Playwright no Edge visível: 49 cenários (40 de negócio/validação + 9 de falha da IA), um screenshot por passo em `docs/evidencias/`. |
 | 9 | "Suba em uma branch separada tudo isso, como uma feature do desafio" | Branch `feature/desafio-auditoria-contratual`. |
+| 10 | "Faça o lint" | ESLint 9 (`typescript-eslint` type-checked) + Prettier, scripts `lint`/`format`/`check`, correções abaixo (item 10). |
 
 ### Decisões que o agente tomou e o candidato validou
 
@@ -38,6 +39,7 @@ interativa, a partir do PDF do desafio.
 | 6 | Teto de 31/12/2023 calculado à mão como 1.100.000 | Erro no **cálculo manual**, não no sistema: o aditivo 1 só vale a partir do início do contrato (01/01/2024), então antes dele o teto é 1.000.000. | Teste de mesa falhou | Tabela e teste corrigidos para 1.000.000. |
 | 7 | `GET /contracts/{id}/ledger` devolvia `[]` (200) para contrato inexistente | Inconsistente com os demais endpoints (404); o cliente não distinguiria "sem lançamentos" de "contrato não existe". | Mapeamento dos cenários de erro para o Swagger | Retorna 404; teste de regressão cobre todos os 404 por contrato. |
 | 8 | Swagger marcava como **obrigatórios** `limit` (`/extractions/process`) e `category`/`regional` (`/contracts`); `limit`/`offset` não apareciam | Sem `@ApiQuery({ required: false })` o Nest documenta parâmetros como obrigatórios: pelo Swagger era impossível processar a fila sem preencher `limit`. Os testes não pegavam porque chamam a API direto, sem passar pelo Swagger. | Roteiro no Swagger travou no passo 15 | Parâmetros opcionais documentados; só `date` (de `/state`) é obrigatório. |
+| 10 | Linhas do `pg` sem tipo (`any`) nos repositórios, ternário usado como instrução, `unknown \| null` redundante, cast desnecessário no DTO | `any` desliga a checagem do compilador justamente na fronteira com o banco: renomear uma coluna não quebraria a compilação. | ESLint type-checked (224 apontamentos) | Interfaces de linha (`ContractEventRow`, `InvoiceLineRow`, `ProposalRow`…) passadas a `query<T>()`; `if/else` no lugar dos ternários. A regra `consistent-type-imports` foi **descartada** de propósito: transformar imports de serviços em `import type` apaga o metadado que o Nest usa para injeção de dependência. |
 | 9 | Valores esperados dos testes validavam só os casos isolados | Faltava provar o comportamento combinado sobre a massa inteira (ordem, saldo acumulado, aprovações). | Pedido do prompt 5 | Testes de mesa calculados à mão e conferidos linha a linha por teste automatizado. |
 
 > Ajustes manuais feitos diretamente pelo candidato, se houver, devem ser acrescentados aqui com o mesmo formato

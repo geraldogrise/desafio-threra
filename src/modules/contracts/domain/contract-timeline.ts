@@ -13,7 +13,10 @@ export interface ContractTimeline {
   contractId: string;
   asOf: string;
   periods: TimelinePeriod[];
-  lpu: Record<string, Array<{ unitPrice: string; from: IsoDate; to: IsoDate | null; aditivo: number; sourceRef: string }>>;
+  lpu: Record<
+    string,
+    Array<{ unitPrice: string; from: IsoDate; to: IsoDate | null; aditivo: number; sourceRef: string }>
+  >;
 }
 
 /**
@@ -46,7 +49,13 @@ export function buildTimeline(contract: ContractAggregate, asOf: Date = new Date
     const known = contract.lpu.filter((l) => l.recordedAt.getTime() <= asOf.getTime());
     lpu[item] = PriceResolver.effectiveTimeline(known, item)
       .filter((r: EffectiveLpuRange) => r.effectiveTo === null || r.effectiveTo >= r.effectiveFrom)
-      .map((r) => ({ unitPrice: r.version.unitPrice, from: r.effectiveFrom, to: r.effectiveTo, aditivo: r.version.aditivoNumber, sourceRef: r.version.sourceRef }));
+      .map((r) => ({
+        unitPrice: r.version.unitPrice,
+        from: r.effectiveFrom,
+        to: r.effectiveTo,
+        aditivo: r.version.aditivoNumber,
+        sourceRef: r.version.sourceRef,
+      }));
   }
   return { contractId: contract.base.contractId, asOf: asOf.toISOString(), periods, lpu };
 }

@@ -8,7 +8,10 @@ import { ContractsService } from '../application/contracts.service';
 @ApiTags('contracts')
 @Controller('contracts')
 export class ContractsController {
-  constructor(private readonly contracts: ContractsService, private readonly ledger: LedgerService) {}
+  constructor(
+    private readonly contracts: ContractsService,
+    private readonly ledger: LedgerService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Lista contratos consolidados com contagem de achados críticos e propostas pendentes' })
@@ -26,7 +29,9 @@ export class ContractsController {
   }
 
   @Get(':id/state')
-  @ApiOperation({ summary: 'Estado vigente do contrato na data de competência (vigência, suspensão, corte, teto e preços LPU)' })
+  @ApiOperation({
+    summary: 'Estado vigente do contrato na data de competência (vigência, suspensão, corte, teto e preços LPU)',
+  })
   @ApiQuery({ name: 'date', example: '2024-04-05' })
   @ApiQuery({ name: 'asOf', required: false, description: 'Instante de conhecimento (bitemporal), ISO-8601' })
   state(@Param('id') id: string, @Query('date', new IsoDatePipe()) date: IsoDate, @Query('asOf') asOf?: string) {

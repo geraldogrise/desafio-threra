@@ -47,10 +47,14 @@ export interface InvocationLog {
 export interface ExtractionStore {
   /** Reivindica documentos pendentes com lease (FOR UPDATE SKIP LOCKED): seguro para N workers. */
   claimBatch(limit: number, leaseMs: number): Promise<LegalDocument[]>;
-  findCached(contentHash: string, promptVersion: string, model: string): Promise<unknown | null>;
+  findCached(contentHash: string, promptVersion: string, model: string): Promise<unknown>;
   saveCache(contentHash: string, promptVersion: string, model: string, output: unknown): Promise<void>;
   existingNaturalKeys(contractId: string): Promise<Set<string>>;
-  completeWithProposals(doc: LegalDocument, drafts: ProposalDraft[], meta: { promptVersion: string; model: string }): Promise<number>;
+  completeWithProposals(
+    doc: LegalDocument,
+    drafts: ProposalDraft[],
+    meta: { promptVersion: string; model: string },
+  ): Promise<number>;
   scheduleRetry(documentId: string, error: string, nextAttemptAt: Date): Promise<void>;
   markFailed(documentId: string, error: string): Promise<void>;
   release(documentId: string): Promise<void>;

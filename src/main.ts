@@ -16,7 +16,9 @@ async function bootstrap() {
 
   const doc = new DocumentBuilder()
     .setTitle('Auditoria Contratual — Núcleo')
-    .setDescription('Consolidação temporal, controle de saldo, motor de regras por categoria e pipeline de IA com aprovação humana.')
+    .setDescription(
+      'Consolidação temporal, controle de saldo, motor de regras por categoria e pipeline de IA com aprovação humana.',
+    )
     .setVersion('1.0.0')
     .build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, doc));

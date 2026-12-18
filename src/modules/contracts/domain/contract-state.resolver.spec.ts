@@ -65,15 +65,24 @@ describe('ContractStateResolver — estado vigente na data de competência', () 
   });
 
   it('aditivo de valor compõe o teto a partir da sua vigência', () => {
-    const c = contract({}, [event('ADITIVO_VALOR', { amount: '5000', aditivoNumber: 3, effectiveFrom: d('2024-10-01') })]);
+    const c = contract({}, [
+      event('ADITIVO_VALOR', { amount: '5000', aditivoNumber: 3, effectiveFrom: d('2024-10-01') }),
+    ]);
     expect(ContractStateResolver.resolve(c, d('2024-09-30'), NOW).ceiling.atDate).toBe('100000.00');
     expect(ContractStateResolver.resolve(c, d('2024-10-01'), NOW).ceiling.atDate).toBe('105000.00');
   });
 
   it('ignora eventos ainda não registrados no asOf e eventos substituídos', () => {
     const c = contract({}, [
-      event('SUSPENSAO', { effectiveFrom: d('2024-04-01'), effectiveTo: d('2024-04-30'), recordedAt: new Date('2024-06-01T00:00:00Z') }),
-      event('ENCERRAMENTO_ANTECIPADO', { effectiveFrom: d('2024-03-01'), supersededAt: new Date('2024-02-01T00:00:00Z') }),
+      event('SUSPENSAO', {
+        effectiveFrom: d('2024-04-01'),
+        effectiveTo: d('2024-04-30'),
+        recordedAt: new Date('2024-06-01T00:00:00Z'),
+      }),
+      event('ENCERRAMENTO_ANTECIPADO', {
+        effectiveFrom: d('2024-03-01'),
+        supersededAt: new Date('2024-02-01T00:00:00Z'),
+      }),
     ]);
     expect(ContractStateResolver.resolve(c, d('2024-04-10'), new Date('2024-05-01T00:00:00Z')).status).toBe('ATIVO');
     expect(ContractStateResolver.resolve(c, d('2024-04-10'), NOW).status).toBe('SUSPENSO');

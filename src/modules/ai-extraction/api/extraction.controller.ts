@@ -24,7 +24,11 @@ export class ExtractionController {
   }
 
   @Get('documents')
-  @ApiQuery({ name: 'status', required: false, enum: ['PENDING', 'PROCESSING', 'RETRY', 'EXTRACTED', 'FAILED', 'SUPERSEDED'] })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['PENDING', 'PROCESSING', 'RETRY', 'EXTRACTED', 'FAILED', 'SUPERSEDED'],
+  })
   documents(@Query('status') status?: string) {
     return this.store.listDocuments(status);
   }

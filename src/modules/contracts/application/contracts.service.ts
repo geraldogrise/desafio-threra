@@ -29,7 +29,17 @@ export class ContractsService {
     const prices = Object.fromEntries(
       items.map((item) => {
         const r = PriceResolver.resolve(c.lpu, item, date, asOf);
-        return [item, r ? { unitPrice: r.version.unitPrice, sourceRef: r.version.sourceRef, aditivo: r.version.aditivoNumber, overridden: r.overridden.map((o) => o.sourceRef) } : null];
+        return [
+          item,
+          r
+            ? {
+                unitPrice: r.version.unitPrice,
+                sourceRef: r.version.sourceRef,
+                aditivo: r.version.aditivoNumber,
+                overridden: r.overridden.map((o) => o.sourceRef),
+              }
+            : null,
+        ];
       }),
     );
     return { ...state, category: c.base.categoryCode, regional: c.base.regionalCode, prices };

@@ -28,7 +28,13 @@ export function regexExtract(text: string): { eventos: Record<string, unknown>[]
     let m: RegExpExecArray | null;
 
     if ((m = new RegExp(String.raw`suspens\w*\s+de\s+${DATE}\s+a(?:té)?\s+${DATE}`, 'i').exec(s))) {
-      eventos.push({ tipo: 'SUSPENSAO', data_inicio: iso(m[1]), data_fim: iso(m[2]), trecho_literal: s, confianca: 0.95 });
+      eventos.push({
+        tipo: 'SUSPENSAO',
+        data_inicio: iso(m[1]),
+        data_fim: iso(m[2]),
+        trecho_literal: s,
+        confianca: 0.95,
+      });
     } else if ((m = new RegExp(String.raw`suspens\w*\s+(?:a\s+partir\s+de|desde)\s+${DATE}`, 'i').exec(s))) {
       eventos.push({ tipo: 'SUSPENSAO', data_inicio: iso(m[1]), data_fim: null, trecho_literal: s, confianca: 0.85 });
     }

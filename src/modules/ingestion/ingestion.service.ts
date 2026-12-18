@@ -45,13 +45,18 @@ const INGESTION_LOCK = 4242001;
 export class IngestionService {
   private readonly logger = new Logger(IngestionService.name);
 
-  constructor(private readonly db: DatabaseService, private readonly ledger: LedgerService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly ledger: LedgerService,
+  ) {}
 
   /** Uma carga por vez (advisory lock de sessão): cargas paralelas são recusadas, não intercaladas. */
   async run(): Promise<IngestionReport> {
     const lockClient = await this.db.pool.connect();
     try {
-      const { rows } = await lockClient.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [INGESTION_LOCK]);
+      const { rows } = await lockClient.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [
+        INGESTION_LOCK,
+      ]);
       if (!rows[0].ok) throw new ConflictError('Já existe uma ingestão em execução');
       try {
         return await this.runLocked();
@@ -67,13 +72,28 @@ export class IngestionService {
     const startedAt = new Date().toISOString();
     const changed = new Set<string>();
     const contracts = await this.ingestContracts(changed);
-    const known = new Set((await this.db.query<{ contract_id: string }>('SELECT contract_id FROM auditoria.contracts')).rows.map((r) => r.contract_id));
+    const known = new Set(
+      (await this.db.query<{ contract_id: string }>('SELECT contract_id FROM auditoria.contracts')).rows.map(
+        (r) => r.contract_id,
+      ),
+    );
     const lpu = await this.ingestLpu(known, changed);
     const measurements = await this.ingestMeasurements(known, changed);
     const invoices = await this.ingestInvoices(known, changed);
     const documents = await this.ingestGed(known, changed);
-    const report = { startedAt, finishedAt: new Date().toISOString(), contracts, lpu, measurements, invoices, documents, changedContracts: [...changed].sort() };
-    this.logger.log(`Ingestão concluída: ${JSON.stringify({ ...report, changedContracts: report.changedContracts.length })}`);
+    const report = {
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      contracts,
+      lpu,
+      measurements,
+      invoices,
+      documents,
+      changedContracts: [...changed].sort(),
+    };
+    this.logger.log(
+      `Ingestão concluída: ${JSON.stringify({ ...report, changedContracts: report.changedContracts.length })}`,
+    );
     return report;
   }
 
@@ -97,7 +117,8 @@ export class IngestionService {
         end = IsoDates.fromBr(row.dt_fim_orig!);
         prorrogacao = row.dt_prorrogacao_fim ? IsoDates.fromBr(row.dt_prorrogacao_fim) : null;
         if (end < start) throw new RowRejected(`dt_fim_orig (${end}) anterior a dt_inicio_orig (${start})`);
-        if (prorrogacao && prorrogacao < start) throw new RowRejected(`dt_prorrogacao_fim (${prorrogacao}) anterior ao início`);
+        if (prorrogacao && prorrogacao < start)
+          throw new RowRejected(`dt_prorrogacao_fim (${prorrogacao}) anterior ao início`);
         if (Dec.of(row.vl_teto_inicial).isNegative()) throw new RowRejected('vl_teto_inicial negativo');
       } catch (err) {
         await this.reject('tb_contratos_mestre', id || '?', (err as Error).message, row);
@@ -126,7 +147,8 @@ export class IngestionService {
           stats.unchanged++;
           return;
         }
-        up.rows[0].inserted ? stats.inserted++ : stats.updated++;
+        if (up.rows[0].inserted) stats.inserted++;
+        else stats.updated++;
         changed.add(id);
 
         // Aditivos em colunas fixas -> eventos ADITIVO_VALOR (vigência: início do contrato, data não informada na origem)
@@ -135,8 +157,14 @@ export class IngestionService {
           const key = NaturalKeys.aditivo(id, n);
           if (amount && Dec.of(amount).gt(0)) {
             await this.upsertColumnEvent(tx, {
-              contractId: id, type: 'ADITIVO_VALOR', effectiveFrom: start, amount: Dec.toMoneyString(amount), newEndDate: null,
-              aditivoNumber: n, naturalKey: key, sourceRef: `tb_contratos_mestre.vl_aditivo_${n}`,
+              contractId: id,
+              type: 'ADITIVO_VALOR',
+              effectiveFrom: start,
+              amount: Dec.toMoneyString(amount),
+              newEndDate: null,
+              aditivoNumber: n,
+              naturalKey: key,
+              sourceRef: `tb_contratos_mestre.vl_aditivo_${n}`,
             });
           } else {
             await this.supersedeColumnEvents(tx, id, 'ADITIVO_VALOR', key);
@@ -148,8 +176,14 @@ export class IngestionService {
           const key = NaturalKeys.prorrogacao(id, prorrogacao);
           await this.supersedeColumnEvents(tx, id, 'PRORROGACAO', null, key);
           await this.upsertColumnEvent(tx, {
-            contractId: id, type: 'PRORROGACAO', effectiveFrom: today, amount: null, newEndDate: prorrogacao,
-            aditivoNumber: null, naturalKey: key, sourceRef: 'tb_contratos_mestre.dt_prorrogacao_fim',
+            contractId: id,
+            type: 'PRORROGACAO',
+            effectiveFrom: today,
+            amount: null,
+            newEndDate: prorrogacao,
+            aditivoNumber: null,
+            naturalKey: key,
+            sourceRef: 'tb_contratos_mestre.dt_prorrogacao_fim',
           });
         } else {
           await this.supersedeColumnEvents(tx, id, 'PRORROGACAO', null);
@@ -158,8 +192,13 @@ export class IngestionService {
         // Texto livre jurídico (suspensões / corte): vai para o pipeline de IA com revisão humana.
         if (row.ds_obs_juridica?.trim()) {
           await registerLegalDocument(tx, {
-            contractId: id, sourceKind: 'OBS_JURIDICA', sourceRef: id, documentType: 'OBS_JURIDICA',
-            fileName: null, content: row.ds_obs_juridica.trim(), uploadedAt: null,
+            contractId: id,
+            sourceKind: 'OBS_JURIDICA',
+            sourceRef: id,
+            documentType: 'OBS_JURIDICA',
+            fileName: null,
+            content: row.ds_obs_juridica.trim(),
+            uploadedAt: null,
           });
         }
 
@@ -171,7 +210,16 @@ export class IngestionService {
 
   private async upsertColumnEvent(
     q: Queryable,
-    e: { contractId: string; type: string; effectiveFrom: IsoDate; amount: string | null; newEndDate: IsoDate | null; aditivoNumber: number | null; naturalKey: string; sourceRef: string },
+    e: {
+      contractId: string;
+      type: string;
+      effectiveFrom: IsoDate;
+      amount: string | null;
+      newEndDate: IsoDate | null;
+      aditivoNumber: number | null;
+      naturalKey: string;
+      sourceRef: string;
+    },
   ): Promise<void> {
     const existing = await q.query<{ event_id: string; amount: string | null }>(
       `SELECT event_id, amount FROM auditoria.contract_events WHERE natural_key = $1 AND superseded_at IS NULL FOR UPDATE`,
@@ -180,7 +228,9 @@ export class IngestionService {
     if (existing.rows[0]) {
       const same = e.amount === null || Dec.of(existing.rows[0].amount).equals(e.amount);
       if (same) return;
-      await q.query('UPDATE auditoria.contract_events SET superseded_at = now() WHERE event_id = $1', [existing.rows[0].event_id]);
+      await q.query('UPDATE auditoria.contract_events SET superseded_at = now() WHERE event_id = $1', [
+        existing.rows[0].event_id,
+      ]);
     }
     await q.query(
       `INSERT INTO auditoria.contract_events
@@ -191,7 +241,13 @@ export class IngestionService {
   }
 
   /** Substitui eventos vindos de coluna que deixaram de existir na origem. */
-  private async supersedeColumnEvents(q: Queryable, contractId: string, type: string, onlyKey: string | null, exceptKey?: string): Promise<void> {
+  private async supersedeColumnEvents(
+    q: Queryable,
+    contractId: string,
+    type: string,
+    onlyKey: string | null,
+    exceptKey?: string,
+  ): Promise<void> {
     await q.query(
       `UPDATE auditoria.contract_events SET superseded_at = now()
         WHERE contract_id = $1 AND event_type = $2 AND source_kind = 'SOURCE_COLUMN' AND superseded_at IS NULL
@@ -211,7 +267,8 @@ export class IngestionService {
       for (const r of rows) {
         stats.read++;
         try {
-          if (!known.has(r.cd_contrato!)) throw new RowRejected(`contrato ${r.cd_contrato} inexistente (LPU sem FK na origem)`);
+          if (!known.has(r.cd_contrato!))
+            throw new RowRejected(`contrato ${r.cd_contrato} inexistente (LPU sem FK na origem)`);
           const from = IsoDates.parse(r.dt_inicio_vigencia);
           const to = IsoDates.parseNullable(r.dt_fim_vigencia);
           if (to && to < from) throw new RowRejected('dt_fim_vigencia anterior a dt_inicio_vigencia');
@@ -224,7 +281,15 @@ export class IngestionService {
              WHERE (lpu_prices.unit_price, lpu_prices.valid_from, lpu_prices.valid_to_declared, lpu_prices.aditivo_number)
                    IS DISTINCT FROM (EXCLUDED.unit_price, EXCLUDED.valid_from, EXCLUDED.valid_to_declared, EXCLUDED.aditivo_number)
              RETURNING (xmax = 0) AS inserted`,
-            [r.cd_contrato, r.cd_item_servico, r.vl_unitario, from, to, Number(r.nr_aditivo_origem ?? 0), `tb_itens_lpu_origem:${r.id_seq}`],
+            [
+              r.cd_contrato,
+              r.cd_item_servico,
+              r.vl_unitario,
+              from,
+              to,
+              Number(r.nr_aditivo_origem ?? 0),
+              `tb_itens_lpu_origem:${r.id_seq}`,
+            ],
           );
           this.count(stats, res.rows[0], r.cd_contrato!, changed);
         } catch (err) {
@@ -263,7 +328,16 @@ export class IngestionService {
                sla_pct = EXCLUDED.sla_pct, source_hash = EXCLUDED.source_hash, synced_at = now()
              WHERE measurements.source_hash <> EXCLUDED.source_hash
              RETURNING (xmax = 0) AS inserted`,
-            [r.id_boletim, r.cd_contrato, r.cd_item_servico, exec, approval, r.qtd_medida, r.pct_sla_atingido, hashOf(r)],
+            [
+              r.id_boletim,
+              r.cd_contrato,
+              r.cd_item_servico,
+              exec,
+              approval,
+              r.qtd_medida,
+              r.pct_sla_atingido,
+              hashOf(r),
+            ],
           );
           this.count(stats, res.rows[0], r.cd_contrato!, changed);
         } catch (err) {
@@ -299,15 +373,24 @@ export class IngestionService {
       for (const r of rows) {
         stats.read++;
         const contentKey = sha256(
-          [r.nr_doc_miro, r.cd_contrato, r.tp_movimento, r.dt_emissao_nf, Dec.toString4(r.qtd_faturada!),
-            Dec.toString4(r.vl_unitario_cobrado!), Dec.toMoneyString(r.vl_total_movimento!)].join('|'),
+          [
+            r.nr_doc_miro,
+            r.cd_contrato,
+            r.tp_movimento,
+            r.dt_emissao_nf,
+            Dec.toString4(r.qtd_faturada!),
+            Dec.toString4(r.vl_unitario_cobrado!),
+            Dec.toMoneyString(r.vl_total_movimento!),
+          ].join('|'),
         ).slice(0, 20);
         const lineKey = `${r.nr_doc_miro}:${contentKey}#${r.dup_ordinal}`;
         try {
           if (!known.has(r.cd_contrato!)) throw new RowRejected(`contrato ${r.cd_contrato} inexistente`);
-          if (r.tp_movimento !== 'FATURA' && r.tp_movimento !== 'ESTORNO') throw new RowRejected(`tp_movimento inválido: ${r.tp_movimento}`);
+          if (r.tp_movimento !== 'FATURA' && r.tp_movimento !== 'ESTORNO')
+            throw new RowRejected(`tp_movimento inválido: ${r.tp_movimento}`);
           const total = Dec.of(r.vl_total_movimento);
-          if (total.isNegative()) throw new RowRejected('vl_total_movimento negativo (origem registra valores absolutos)');
+          if (total.isNegative())
+            throw new RowRejected('vl_total_movimento negativo (origem registra valores absolutos)');
           const sign = r.tp_movimento === 'ESTORNO' ? -1 : 1;
           const res = await tx.query<{ inserted: boolean }>(
             `INSERT INTO auditoria.invoice_lines
@@ -317,9 +400,20 @@ export class IngestionService {
              ON CONFLICT (line_key) DO UPDATE SET boletim_id = EXCLUDED.boletim_id, synced_at = now()
                WHERE invoice_lines.boletim_id IS DISTINCT FROM EXCLUDED.boletim_id
              RETURNING (xmax = 0) AS inserted`,
-            [lineKey, r.nr_doc_miro, r.cd_contrato, r.id_boletim_ref, r.tp_movimento, IsoDates.parse(r.dt_emissao_nf),
-              r.qtd_faturada, r.vl_unitario_cobrado, Dec.toMoneyString(total), Dec.toMoneyString(total.times(sign)),
-              Dec.of(r.qtd_faturada).times(sign).toString(), r.line_ordinal],
+            [
+              lineKey,
+              r.nr_doc_miro,
+              r.cd_contrato,
+              r.id_boletim_ref,
+              r.tp_movimento,
+              IsoDates.parse(r.dt_emissao_nf),
+              r.qtd_faturada,
+              r.vl_unitario_cobrado,
+              Dec.toMoneyString(total),
+              Dec.toMoneyString(total.times(sign)),
+              Dec.of(r.qtd_faturada).times(sign).toString(),
+              r.line_ordinal,
+            ],
           );
           this.count(stats, res.rows[0], r.cd_contrato!, changed);
         } catch (err) {
@@ -342,14 +436,24 @@ export class IngestionService {
     for (const r of rows) {
       stats.read++;
       if (!known.has(r.cd_contrato!) || !r.conteudo_extraido_txt?.trim()) {
-        await this.reject('tb_anexos_ged', r.id_anexo!, !known.has(r.cd_contrato!) ? `contrato ${r.cd_contrato} inexistente` : 'documento sem texto extraído', r);
+        await this.reject(
+          'tb_anexos_ged',
+          r.id_anexo!,
+          !known.has(r.cd_contrato!) ? `contrato ${r.cd_contrato} inexistente` : 'documento sem texto extraído',
+          r,
+        );
         stats.rejected++;
         continue;
       }
       const outcome = await this.db.transaction((tx) =>
         registerLegalDocument(tx, {
-          contractId: r.cd_contrato!, sourceKind: 'GED', sourceRef: r.id_anexo!, documentType: r.tp_documento!,
-          fileName: r.nm_arquivo, content: r.conteudo_extraido_txt!.trim(), uploadedAt: r.dt_upload,
+          contractId: r.cd_contrato!,
+          sourceKind: 'GED',
+          sourceRef: r.id_anexo!,
+          documentType: r.tp_documento!,
+          fileName: r.nm_arquivo,
+          content: r.conteudo_extraido_txt!.trim(),
+          uploadedAt: r.dt_upload,
         }),
       );
       if (outcome === 'NEW') {
@@ -365,7 +469,8 @@ export class IngestionService {
       stats.unchanged++;
       return;
     }
-    row.inserted ? stats.inserted++ : stats.updated++;
+    if (row.inserted) stats.inserted++;
+    else stats.updated++;
     changed.add(contractId);
   }
 

@@ -1,0 +1,6 @@
+dist
+coverage
+node_modules
+docs/evidencias
+package-lock.json
+*.md

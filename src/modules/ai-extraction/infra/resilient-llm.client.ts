@@ -16,8 +16,14 @@ export class ResilientLlmClient implements LlmClient {
   private readonly logger = new Logger(ResilientLlmClient.name);
   readonly breaker: CircuitBreaker;
 
-  constructor(private readonly inner: LlmClient, private readonly cfg: ResilienceConfig) {
-    this.breaker = new CircuitBreaker({ failureThreshold: cfg.circuitFailureThreshold, cooldownMs: cfg.circuitCooldownMs });
+  constructor(
+    private readonly inner: LlmClient,
+    private readonly cfg: ResilienceConfig,
+  ) {
+    this.breaker = new CircuitBreaker({
+      failureThreshold: cfg.circuitFailureThreshold,
+      cooldownMs: cfg.circuitCooldownMs,
+    });
   }
 
   get provider(): string {

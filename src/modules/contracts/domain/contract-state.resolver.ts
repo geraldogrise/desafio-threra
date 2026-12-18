@@ -30,7 +30,11 @@ export class ContractStateResolver {
       IsoDates.compare(a.effectiveFrom, b.effectiveFrom) ||
       Number(a.eventId) - Number(b.eventId);
 
-    const lastProrrogacao = events.filter((e) => e.type === 'PRORROGACAO').sort(byRecording).pop() ?? null;
+    const lastProrrogacao =
+      events
+        .filter((e) => e.type === 'PRORROGACAO')
+        .sort(byRecording)
+        .pop() ?? null;
     const currentEnd = lastProrrogacao?.newEndDate ?? base.originalEnd;
 
     const cutoffEvents = events.filter((e) => e.type === 'ENCERRAMENTO_ANTECIPADO');
@@ -48,8 +52,13 @@ export class ContractStateResolver {
 
     const additions = events
       .filter((e) => e.type === 'ADITIVO_VALOR')
-      .sort((a, b) => IsoDates.compare(a.effectiveFrom, b.effectiveFrom) || (a.aditivoNumber ?? 0) - (b.aditivoNumber ?? 0));
-    const ceilingAtDate = Dec.sum([base.initialCeiling, ...additions.filter((a) => a.effectiveFrom <= date).map((a) => a.amount!)]);
+      .sort(
+        (a, b) => IsoDates.compare(a.effectiveFrom, b.effectiveFrom) || (a.aditivoNumber ?? 0) - (b.aditivoNumber ?? 0),
+      );
+    const ceilingAtDate = Dec.sum([
+      base.initialCeiling,
+      ...additions.filter((a) => a.effectiveFrom <= date).map((a) => a.amount!),
+    ]);
     const ceilingTotal = Dec.sum([base.initialCeiling, ...additions.map((a) => a.amount!)]);
 
     let status: ContractStatus;
@@ -84,7 +93,12 @@ export class ContractStateResolver {
         total: Dec.toMoneyString(ceilingTotal),
       },
       activeSuspension: suspension
-        ? { eventId: suspension.eventId, from: suspension.effectiveFrom, to: suspension.effectiveTo, literalClause: suspension.literalClause }
+        ? {
+            eventId: suspension.eventId,
+            from: suspension.effectiveFrom,
+            to: suspension.effectiveTo,
+            literalClause: suspension.literalClause,
+          }
         : null,
       appliedEventIds: events.map((e) => e.eventId),
     };

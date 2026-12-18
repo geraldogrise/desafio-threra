@@ -7,15 +7,23 @@ import { IngestionService } from './ingestion.service';
 @ApiTags('ingestion')
 @Controller('ingestion')
 export class IngestionController {
-  constructor(private readonly ingestion: IngestionService, private readonly audit: AuditService, private readonly db: DatabaseService) {}
+  constructor(
+    private readonly ingestion: IngestionService,
+    private readonly audit: AuditService,
+    private readonly db: DatabaseService,
+  ) {}
 
   @Post('run')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Ingere as tabelas de origem (idempotente/incremental) e opcionalmente reaudita contratos alterados' })
+  @ApiOperation({
+    summary: 'Ingere as tabelas de origem (idempotente/incremental) e opcionalmente reaudita contratos alterados',
+  })
   @ApiQuery({ name: 'audit', required: false, type: Boolean })
   async run(@Query('audit', new DefaultValuePipe(true), ParseBoolPipe) audit: boolean) {
     const report = await this.ingestion.run();
-    const audits = audit ? await Promise.all(report.changedContracts.map((id) => this.audit.auditContract(id, 'ingestion'))) : [];
+    const audits = audit
+      ? await Promise.all(report.changedContracts.map((id) => this.audit.auditContract(id, 'ingestion')))
+      : [];
     return { report, audits };
   }
 

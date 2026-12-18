@@ -5,7 +5,14 @@ import { toFact } from '../domain/proposal-mapper';
 import { CONTRACT_CHANGE_LISTENER, REVIEW_STORE } from './ports';
 import type { ContractChangeListener, ReviewStore } from './ports';
 
-export const REJECTION_REASONS = ['TEXTO_NAO_SUSTENTA', 'DATA_INCORRETA', 'VALOR_INCORRETO', 'DUPLICADO', 'FORA_DE_ESCOPO', 'OUTRO'] as const;
+export const REJECTION_REASONS = [
+  'TEXTO_NAO_SUSTENTA',
+  'DATA_INCORRETA',
+  'VALOR_INCORRETO',
+  'DUPLICADO',
+  'FORA_DE_ESCOPO',
+  'OUTRO',
+] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
 export interface ApproveCommand {
@@ -48,7 +55,8 @@ export class ReviewService {
     const result = await this.store.transaction(async (tx) => {
       const p = await tx.lockProposal(cmd.proposalId);
       if (!p) throw new NotFoundError(`Proposta ${cmd.proposalId} não encontrada`);
-      if (p.status !== 'PENDING_REVIEW') throw new ConflictError(`Proposta ${p.proposalId} já revisada (${p.status} por ${p.reviewer})`);
+      if (p.status !== 'PENDING_REVIEW')
+        throw new ConflictError(`Proposta ${p.proposalId} já revisada (${p.status} por ${p.reviewer})`);
 
       const original = p.payload.event;
       const corrections = cmd.corrections ?? {};
@@ -62,10 +70,13 @@ export class ReviewService {
 
       const fact = toFact(p.contractId, finalEvent, p.documentDate);
       const sourceRef = `PROPOSAL:${p.proposalId}`;
-      const id = fact.kind === 'EVENT' ? await tx.insertEvent(fact.event, sourceRef) : await tx.insertLpu(fact.lpu, sourceRef);
+      const id =
+        fact.kind === 'EVENT' ? await tx.insertEvent(fact.event, sourceRef) : await tx.insertLpu(fact.lpu, sourceRef);
       const naturalKey = fact.kind === 'EVENT' ? fact.event.naturalKey : fact.lpu.naturalKey;
       if (!id) {
-        throw new ConflictError(`Fato já registrado para o contrato (${naturalKey}). Rejeite a proposta como DUPLICADO.`);
+        throw new ConflictError(
+          `Fato já registrado para o contrato (${naturalKey}). Rejeite a proposta como DUPLICADO.`,
+        );
       }
       const appliedRefs = { kind: fact.kind, id, naturalKey };
       await tx.markReviewed({
@@ -76,7 +87,10 @@ export class ReviewService {
         finalPayload: { event: finalEvent, corrections: corrected ? corrections : null },
         appliedRefs,
       });
-      return { contractId: p.contractId, out: { proposalId: p.proposalId, status: 'APPROVED' as const, appliedRefs, corrected } };
+      return {
+        contractId: p.contractId,
+        out: { proposalId: p.proposalId, status: 'APPROVED' as const, appliedRefs, corrected },
+      };
     });
 
     this.logger.log(`Proposta ${cmd.proposalId} aprovada por ${cmd.reviewer} -> ${result.out.appliedRefs.naturalKey}`);
@@ -89,7 +103,8 @@ export class ReviewService {
     return this.store.transaction(async (tx) => {
       const p = await tx.lockProposal(cmd.proposalId);
       if (!p) throw new NotFoundError(`Proposta ${cmd.proposalId} não encontrada`);
-      if (p.status !== 'PENDING_REVIEW') throw new ConflictError(`Proposta ${p.proposalId} já revisada (${p.status} por ${p.reviewer})`);
+      if (p.status !== 'PENDING_REVIEW')
+        throw new ConflictError(`Proposta ${p.proposalId} já revisada (${p.status} por ${p.reviewer})`);
       await tx.markReviewed({
         proposalId: p.proposalId,
         status: 'REJECTED',

@@ -26,10 +26,18 @@ export const envSchema = z
   .superRefine((env, ctx) => {
     if (env.AI_PROVIDER !== 'gemini') return;
     if (env.GOOGLE_GENAI_USE_VERTEXAI && !env.GOOGLE_CLOUD_PROJECT) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'GOOGLE_CLOUD_PROJECT é obrigatório com Vertex AI', path: ['GOOGLE_CLOUD_PROJECT'] });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'GOOGLE_CLOUD_PROJECT é obrigatório com Vertex AI',
+        path: ['GOOGLE_CLOUD_PROJECT'],
+      });
     }
     if (!env.GOOGLE_GENAI_USE_VERTEXAI && !env.GEMINI_API_KEY) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'GEMINI_API_KEY é obrigatório (ou use Vertex AI)', path: ['GEMINI_API_KEY'] });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'GEMINI_API_KEY é obrigatório (ou use Vertex AI)',
+        path: ['GEMINI_API_KEY'],
+      });
     }
   });
 

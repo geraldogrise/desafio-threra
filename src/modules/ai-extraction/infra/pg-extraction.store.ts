@@ -14,6 +14,17 @@ import {
   ReviewTx,
 } from '../application/ports';
 
+interface ProposalRow {
+  proposal_id: string;
+  contract_id: string;
+  document_id: string;
+  document_date: ProposalRecord['documentDate'];
+  event_type: ProposalRecord['eventType'];
+  payload: ProposalRecord['payload'];
+  status: ProposalRecord['status'];
+  reviewer: string | null;
+}
+
 const docColumns = `document_id, contract_id, source_kind, source_ref, document_type, file_name, content, content_hash, attempts,
   to_char((uploaded_at AT TIME ZONE '${BUSINESS_TZ}')::date, 'YYYY-MM-DD') AS document_date`;
 
@@ -53,7 +64,7 @@ export class PgExtractionStore implements ExtractionStore {
     return res.rows.map(toDoc).sort((a, b) => Number(a.documentId) - Number(b.documentId));
   }
 
-  async findCached(contentHash: string, promptVersion: string, model: string): Promise<unknown | null> {
+  async findCached(contentHash: string, promptVersion: string, model: string): Promise<unknown> {
     const res = await this.db.query(
       `SELECT output FROM auditoria.extraction_cache WHERE content_hash = $1 AND prompt_version = $2 AND model = $3`,
       [contentHash, promptVersion, model],
@@ -80,7 +91,11 @@ export class PgExtractionStore implements ExtractionStore {
     return new Set(res.rows.map((r) => r.k));
   }
 
-  async completeWithProposals(doc: LegalDocument, drafts: ProposalDraft[], meta: { promptVersion: string; model: string }): Promise<number> {
+  async completeWithProposals(
+    doc: LegalDocument,
+    drafts: ProposalDraft[],
+    meta: { promptVersion: string; model: string },
+  ): Promise<number> {
     return this.db.transaction(async (tx) => {
       let created = 0;
       for (const d of drafts) {
@@ -89,7 +104,16 @@ export class PgExtractionStore implements ExtractionStore {
              (document_id, contract_id, event_type, payload, literal_excerpt, confidence, prompt_version, model)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
            ON CONFLICT (document_id, event_type, literal_excerpt) DO NOTHING`,
-          [doc.documentId, doc.contractId, d.eventType, JSON.stringify(d.payload), d.literalExcerpt, d.confidence, meta.promptVersion, meta.model],
+          [
+            doc.documentId,
+            doc.contractId,
+            d.eventType,
+            JSON.stringify(d.payload),
+            d.literalExcerpt,
+            d.confidence,
+            meta.promptVersion,
+            meta.model,
+          ],
         );
         created += r.rowCount ?? 0;
       }
@@ -129,7 +153,17 @@ export class PgExtractionStore implements ExtractionStore {
       `INSERT INTO auditoria.ai_invocations
          (document_id, provider, model, prompt_version, outcome, latency_ms, input_tokens, output_tokens, error)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [e.documentId, e.provider, e.model, e.promptVersion, e.outcome, e.latencyMs, e.inputTokens, e.outputTokens, e.error?.slice(0, 2000) ?? null],
+      [
+        e.documentId,
+        e.provider,
+        e.model,
+        e.promptVersion,
+        e.outcome,
+        e.latencyMs,
+        e.inputTokens,
+        e.outputTokens,
+        e.error?.slice(0, 2000) ?? null,
+      ],
     );
   }
 
@@ -184,7 +218,7 @@ class PgReviewTx implements ReviewTx {
   constructor(private readonly tx: PoolClient) {}
 
   async lockProposal(proposalId: string): Promise<ProposalRecord | null> {
-    const res = await this.tx.query(
+    const res = await this.tx.query<ProposalRow>(
       `SELECT p.proposal_id, p.contract_id, p.document_id, p.event_type, p.payload, p.status, p.reviewer,
               to_char((d.uploaded_at AT TIME ZONE '${BUSINESS_TZ}')::date, 'YYYY-MM-DD') AS document_date
          FROM auditoria.extraction_proposals p JOIN auditoria.legal_documents d USING (document_id)
@@ -214,7 +248,18 @@ class PgReviewTx implements ReviewTx {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'APPROVED_EXTRACTION',$9,$10)
        ON CONFLICT DO NOTHING
        RETURNING event_id`,
-      [e.contractId, e.type, e.effectiveFrom, e.effectiveTo, e.amount, e.newEndDate, e.aditivoNumber, e.naturalKey, sourceRef, e.literalClause],
+      [
+        e.contractId,
+        e.type,
+        e.effectiveFrom,
+        e.effectiveTo,
+        e.amount,
+        e.newEndDate,
+        e.aditivoNumber,
+        e.naturalKey,
+        sourceRef,
+        e.literalClause,
+      ],
     );
     return res.rows[0]?.event_id ?? null;
   }
@@ -239,7 +284,14 @@ class PgReviewTx implements ReviewTx {
       `UPDATE auditoria.extraction_proposals
           SET status = $2, reviewer = $3, reviewed_at = now(), review_reason = $4, final_payload = $5, applied_refs = $6
         WHERE proposal_id = $1`,
-      [i.proposalId, i.status, i.reviewer, i.reason, i.finalPayload === null ? null : JSON.stringify(i.finalPayload), i.appliedRefs === null ? null : JSON.stringify(i.appliedRefs)],
+      [
+        i.proposalId,
+        i.status,
+        i.reviewer,
+        i.reason,
+        i.finalPayload === null ? null : JSON.stringify(i.finalPayload),
+        i.appliedRefs === null ? null : JSON.stringify(i.appliedRefs),
+      ],
     );
   }
 }

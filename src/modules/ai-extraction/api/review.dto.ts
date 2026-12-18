@@ -10,7 +10,10 @@ export class ApproveProposalDto {
   @MaxLength(120)
   reviewer!: string;
 
-  @ApiPropertyOptional({ example: { data_fim: '2024-04-20' }, description: 'Correções de campos (o tipo não pode mudar)' })
+  @ApiPropertyOptional({
+    example: { data_fim: '2024-04-20' },
+    description: 'Correções de campos (o tipo não pode mudar)',
+  })
   @IsOptional()
   @IsObject()
   corrections?: Record<string, unknown>;
@@ -30,7 +33,7 @@ export class RejectProposalDto {
   reviewer!: string;
 
   @ApiProperty({ enum: REJECTION_REASONS })
-  @IsIn(REJECTION_REASONS as unknown as string[])
+  @IsIn(REJECTION_REASONS)
   reasonCode!: RejectionReason;
 
   @ApiPropertyOptional()

@@ -26,7 +26,8 @@ export class DatabaseService implements OnModuleDestroy {
       max: 5,
       application_name: 'auditoria-ingestion-readonly',
     });
-    for (const p of [this.pool, this.sourcePool]) p.on('error', (err) => this.logger.error(`Erro no pool: ${err.message}`));
+    for (const p of [this.pool, this.sourcePool])
+      p.on('error', (err) => this.logger.error(`Erro no pool: ${err.message}`));
   }
 
   query<T extends QueryResultRow = QueryResultRow>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
@@ -49,7 +50,10 @@ export class DatabaseService implements OnModuleDestroy {
     }
   }
 
-  async transaction<T>(fn: (client: PoolClient) => Promise<T>, isolation: IsolationLevel = 'READ COMMITTED'): Promise<T> {
+  async transaction<T>(
+    fn: (client: PoolClient) => Promise<T>,
+    isolation: IsolationLevel = 'READ COMMITTED',
+  ): Promise<T> {
     const client = await this.pool.connect();
     try {
       await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);

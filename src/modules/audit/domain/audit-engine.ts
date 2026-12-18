@@ -71,14 +71,14 @@ export class AuditEngine {
     const results: LineAuditResult[] = [];
 
     for (const line of lines) {
-      const measurement = line.boletimId ? input.measurements.get(line.boletimId) ?? null : null;
+      const measurement = line.boletimId ? (input.measurements.get(line.boletimId) ?? null) : null;
       const ownMeasurement = measurement && measurement.contractId === contractId ? measurement : null;
       const state = ownMeasurement ? ContractStateResolver.resolve(contract, ownMeasurement.serviceDate, asOf) : null;
       const price = ownMeasurement
         ? PriceResolver.resolve(contract.lpu, ownMeasurement.itemCode, ownMeasurement.serviceDate, asOf)
         : null;
       const prior = line.boletimId
-        ? positions.get(line.boletimId) ?? { quantity: Dec.zero(), amount: Dec.zero() }
+        ? (positions.get(line.boletimId) ?? { quantity: Dec.zero(), amount: Dec.zero() })
         : { quantity: Dec.zero(), amount: Dec.zero() };
 
       consumed = consumed.plus(line.signedTotal);
@@ -104,7 +104,11 @@ export class AuditEngine {
       const findings = rules
         .filter((rule) =>
           rule.requires.every((req) =>
-            req === 'measurement' ? ownMeasurement !== null : req === 'price' ? price !== null : line.movementType === 'FATURA',
+            req === 'measurement'
+              ? ownMeasurement !== null
+              : req === 'price'
+                ? price !== null
+                : line.movementType === 'FATURA',
           ),
         )
         .flatMap((rule) => rule.evaluate(ctx));
@@ -126,7 +130,9 @@ export class AuditEngine {
       });
     }
 
-    const ceilingTotal = Dec.of(ContractStateResolver.resolve(contract, contract.base.originalStart, asOf).ceiling.total);
+    const ceilingTotal = Dec.of(
+      ContractStateResolver.resolve(contract, contract.base.originalStart, asOf).ceiling.total,
+    );
     return {
       contractId,
       rulesetVersion: RULESET_VERSION,

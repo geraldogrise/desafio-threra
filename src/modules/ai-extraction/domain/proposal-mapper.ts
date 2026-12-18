@@ -36,32 +36,54 @@ export function toFact(contractId: string, e: ExtractedEvent, documentDate: IsoD
   switch (e.tipo) {
     case 'SUSPENSAO':
       return ev({
-        type: 'SUSPENSAO', effectiveFrom: IsoDates.fromIso(e.data_inicio),
-        effectiveTo: e.data_fim ? IsoDates.fromIso(e.data_fim) : null, amount: null, newEndDate: null, aditivoNumber: null,
+        type: 'SUSPENSAO',
+        effectiveFrom: IsoDates.fromIso(e.data_inicio),
+        effectiveTo: e.data_fim ? IsoDates.fromIso(e.data_fim) : null,
+        amount: null,
+        newEndDate: null,
+        aditivoNumber: null,
         naturalKey: NaturalKeys.suspensao(contractId, e.data_inicio, e.data_fim),
       });
     case 'ENCERRAMENTO_ANTECIPADO':
       return ev({
-        type: 'ENCERRAMENTO_ANTECIPADO', effectiveFrom: IsoDates.fromIso(e.data_corte), effectiveTo: null,
-        amount: null, newEndDate: null, aditivoNumber: null, naturalKey: NaturalKeys.encerramento(contractId, e.data_corte),
+        type: 'ENCERRAMENTO_ANTECIPADO',
+        effectiveFrom: IsoDates.fromIso(e.data_corte),
+        effectiveTo: null,
+        amount: null,
+        newEndDate: null,
+        aditivoNumber: null,
+        naturalKey: NaturalKeys.encerramento(contractId, e.data_corte),
       });
     case 'PRORROGACAO':
       return ev({
-        type: 'PRORROGACAO', effectiveFrom: documentDate, effectiveTo: null, amount: null,
-        newEndDate: IsoDates.fromIso(e.nova_data_fim), aditivoNumber: null, naturalKey: NaturalKeys.prorrogacao(contractId, e.nova_data_fim),
+        type: 'PRORROGACAO',
+        effectiveFrom: documentDate,
+        effectiveTo: null,
+        amount: null,
+        newEndDate: IsoDates.fromIso(e.nova_data_fim),
+        aditivoNumber: null,
+        naturalKey: NaturalKeys.prorrogacao(contractId, e.nova_data_fim),
       });
     case 'ADITIVO_VALOR':
       return ev({
-        type: 'ADITIVO_VALOR', effectiveFrom: e.data_vigencia ? IsoDates.fromIso(e.data_vigencia) : documentDate,
-        effectiveTo: null, amount: e.valor, newEndDate: null, aditivoNumber: e.numero_aditivo,
+        type: 'ADITIVO_VALOR',
+        effectiveFrom: e.data_vigencia ? IsoDates.fromIso(e.data_vigencia) : documentDate,
+        effectiveTo: null,
+        amount: e.valor,
+        newEndDate: null,
+        aditivoNumber: e.numero_aditivo,
         naturalKey: NaturalKeys.aditivo(contractId, e.numero_aditivo),
       });
     case 'REAJUSTE_LPU':
       return {
         kind: 'LPU',
         lpu: {
-          contractId, itemCode: e.cd_item_servico, unitPrice: e.vl_unitario,
-          validFrom: IsoDates.fromIso(e.data_inicio_vigencia), validToDeclared: null, aditivoNumber: e.numero_aditivo ?? 0,
+          contractId,
+          itemCode: e.cd_item_servico,
+          unitPrice: e.vl_unitario,
+          validFrom: IsoDates.fromIso(e.data_inicio_vigencia),
+          validToDeclared: null,
+          aditivoNumber: e.numero_aditivo ?? 0,
           naturalKey: NaturalKeys.lpu(contractId, e.cd_item_servico, e.data_inicio_vigencia, e.vl_unitario),
         },
       };

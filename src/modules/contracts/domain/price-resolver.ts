@@ -21,7 +21,11 @@ function compareIds(a: string, b: string): number {
 
 /** Ordem de precedência (crescente): início de vigência, depois nº do aditivo, depois id. */
 function precedence(a: LpuVersion, b: LpuVersion): number {
-  return IsoDates.compare(a.validFrom, b.validFrom) || a.aditivoNumber - b.aditivoNumber || compareIds(a.lpuPriceId, b.lpuPriceId);
+  return (
+    IsoDates.compare(a.validFrom, b.validFrom) ||
+    a.aditivoNumber - b.aditivoNumber ||
+    compareIds(a.lpuPriceId, b.lpuPriceId)
+  );
 }
 
 /**

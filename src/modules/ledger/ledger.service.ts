@@ -4,12 +4,7 @@ import { Dec } from '../../shared/domain/money';
 import { NotFoundError } from '../../shared/errors/domain-errors';
 
 export type LedgerEntryType =
-  | 'CREDITO_TETO'
-  | 'AJUSTE_TETO'
-  | 'CREDITO_ADITIVO'
-  | 'REVERSAO_ADITIVO'
-  | 'DEBITO_FATURA'
-  | 'CREDITO_ESTORNO';
+  'CREDITO_TETO' | 'AJUSTE_TETO' | 'CREDITO_ADITIVO' | 'REVERSAO_ADITIVO' | 'DEBITO_FATURA' | 'CREDITO_ESTORNO';
 
 export interface LedgerPosting {
   contractId: string;
@@ -91,27 +86,67 @@ export class LedgerService {
       [contractId],
     );
     if (Number(teto.rows[0].n) === 0) {
-      await this.post(q, { contractId, entryType: 'CREDITO_TETO', ceilingDelta: initial, consumedDelta: '0', idempotencyKey: `TETO:${contractId}`, sourceRef: 'tb_contratos_mestre.vl_teto_inicial' });
+      await this.post(q, {
+        contractId,
+        entryType: 'CREDITO_TETO',
+        ceilingDelta: initial,
+        consumedDelta: '0',
+        idempotencyKey: `TETO:${contractId}`,
+        sourceRef: 'tb_contratos_mestre.vl_teto_inicial',
+      });
     } else if (!Dec.of(teto.rows[0].total).equals(initial)) {
       const delta = Dec.toMoneyString(Dec.of(initial).minus(teto.rows[0].total));
-      await this.post(q, { contractId, entryType: 'AJUSTE_TETO', ceilingDelta: delta, consumedDelta: '0', idempotencyKey: `AJUSTE_TETO:${contractId}:${hash}`, sourceRef: 'tb_contratos_mestre.vl_teto_inicial' });
+      await this.post(q, {
+        contractId,
+        entryType: 'AJUSTE_TETO',
+        ceilingDelta: delta,
+        consumedDelta: '0',
+        idempotencyKey: `AJUSTE_TETO:${contractId}:${hash}`,
+        sourceRef: 'tb_contratos_mestre.vl_teto_inicial',
+      });
     }
 
-    const aditivos = await q.query<{ event_id: string; amount: string; superseded_at: Date | null; source_ref: string }>(
+    const aditivos = await q.query<{
+      event_id: string;
+      amount: string;
+      superseded_at: Date | null;
+      source_ref: string;
+    }>(
       `SELECT event_id, amount, superseded_at, source_ref FROM auditoria.contract_events
         WHERE contract_id = $1 AND event_type = 'ADITIVO_VALOR' ORDER BY event_id`,
       [contractId],
     );
     for (const a of aditivos.rows) {
-      await this.post(q, { contractId, entryType: 'CREDITO_ADITIVO', ceilingDelta: a.amount, consumedDelta: '0', idempotencyKey: `ADITIVO:${a.event_id}`, sourceRef: a.source_ref });
+      await this.post(q, {
+        contractId,
+        entryType: 'CREDITO_ADITIVO',
+        ceilingDelta: a.amount,
+        consumedDelta: '0',
+        idempotencyKey: `ADITIVO:${a.event_id}`,
+        sourceRef: a.source_ref,
+      });
       if (a.superseded_at) {
-        await this.post(q, { contractId, entryType: 'REVERSAO_ADITIVO', ceilingDelta: Dec.toMoneyString(Dec.of(a.amount).negated()), consumedDelta: '0', idempotencyKey: `ADITIVO_REV:${a.event_id}`, sourceRef: a.source_ref });
+        await this.post(q, {
+          contractId,
+          entryType: 'REVERSAO_ADITIVO',
+          ceilingDelta: Dec.toMoneyString(Dec.of(a.amount).negated()),
+          consumedDelta: '0',
+          idempotencyKey: `ADITIVO_REV:${a.event_id}`,
+          sourceRef: a.source_ref,
+        });
       }
     }
   }
 
   async balance(contractId: string) {
-    const res = await this.db.query<{ ceiling: string; consumed: string; version: string; sum_ceiling: string; sum_consumed: string; entries: string }>(
+    const res = await this.db.query<{
+      ceiling: string;
+      consumed: string;
+      version: string;
+      sum_ceiling: string;
+      sum_consumed: string;
+      entries: string;
+    }>(
       `SELECT b.ceiling, b.consumed, b.version,
               coalesce(sum(e.ceiling_delta), 0) AS sum_ceiling, coalesce(sum(e.consumed_delta), 0) AS sum_consumed, count(e.entry_id) AS entries
          FROM auditoria.contract_balances b
@@ -144,7 +179,9 @@ export class LedgerService {
   }
 
   private async lockAccount(q: Queryable, contractId: string): Promise<{ ceiling: string; consumed: string }> {
-    await q.query('INSERT INTO auditoria.contract_balances (contract_id) VALUES ($1) ON CONFLICT DO NOTHING', [contractId]);
+    await q.query('INSERT INTO auditoria.contract_balances (contract_id) VALUES ($1) ON CONFLICT DO NOTHING', [
+      contractId,
+    ]);
     const res = await q.query<{ ceiling: string; consumed: string }>(
       'SELECT ceiling, consumed FROM auditoria.contract_balances WHERE contract_id = $1 FOR UPDATE',
       [contractId],

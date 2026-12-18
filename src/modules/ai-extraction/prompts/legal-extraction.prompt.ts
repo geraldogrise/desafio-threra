@@ -53,7 +53,10 @@ export const RESPONSE_SCHEMA: Record<string, unknown> = {
       items: {
         type: 'OBJECT',
         properties: {
-          tipo: { type: 'STRING', enum: ['SUSPENSAO', 'ENCERRAMENTO_ANTECIPADO', 'PRORROGACAO', 'ADITIVO_VALOR', 'REAJUSTE_LPU'] },
+          tipo: {
+            type: 'STRING',
+            enum: ['SUSPENSAO', 'ENCERRAMENTO_ANTECIPADO', 'PRORROGACAO', 'ADITIVO_VALOR', 'REAJUSTE_LPU'],
+          },
           data_inicio: nullableString,
           data_fim: nullableString,
           data_corte: nullableString,

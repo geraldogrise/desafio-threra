@@ -20,7 +20,9 @@ export function createLlmClient(cfg: AppConfig): LlmClient {
       ? new GeminiLlmClient({
           model: cfg.AI_MODEL,
           apiKey: cfg.GEMINI_API_KEY,
-          vertex: cfg.GOOGLE_GENAI_USE_VERTEXAI ? { project: cfg.GOOGLE_CLOUD_PROJECT!, location: cfg.GOOGLE_CLOUD_LOCATION } : undefined,
+          vertex: cfg.GOOGLE_GENAI_USE_VERTEXAI
+            ? { project: cfg.GOOGLE_CLOUD_PROJECT!, location: cfg.GOOGLE_CLOUD_LOCATION }
+            : undefined,
         })
       : new MockLlmClient(cfg.MOCK_AI_FAILURE_RATE);
   new Logger('AiExtractionModule').log(`Provedor de IA: ${inner.provider} (${inner.model})`);

@@ -19,6 +19,11 @@ export class MockLlmClient implements LlmClient {
     if (this.random() < this.failureRate) throw new LlmTransientError('mock: 503 Service Unavailable (simulado)', 503);
     const doc = extractDocumentFromUserContent(req.userContent);
     const text = JSON.stringify(regexExtract(doc));
-    return { text, model: this.model, inputTokens: Math.ceil(req.userContent.length / 4), outputTokens: Math.ceil(text.length / 4) };
+    return {
+      text,
+      model: this.model,
+      inputTokens: Math.ceil(req.userContent.length / 4),
+      outputTokens: Math.ceil(text.length / 4),
+    };
   }
 }

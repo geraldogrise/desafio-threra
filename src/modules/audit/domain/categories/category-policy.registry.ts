@@ -39,7 +39,9 @@ export class CategoryPolicyRegistry {
     }
     const policy = this.byKey.get(config.policyKey);
     if (!policy) {
-      throw new ValidationError(`Categoria ${config.categoryCode} aponta para política inexistente: ${config.policyKey}`);
+      throw new ValidationError(
+        `Categoria ${config.categoryCode} aponta para política inexistente: ${config.policyKey}`,
+      );
     }
     const parsed = policy.paramsSchema.safeParse(config.params ?? {});
     if (!parsed.success) {

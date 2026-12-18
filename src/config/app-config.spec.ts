@@ -9,9 +9,14 @@ describe('loadConfig', () => {
 
   it('gemini exige API key ou Vertex AI com projeto', () => {
     expect(() => loadConfig({ ...base, AI_PROVIDER: 'gemini' })).toThrow(/GEMINI_API_KEY/);
-    expect(() => loadConfig({ ...base, AI_PROVIDER: 'gemini', GOOGLE_GENAI_USE_VERTEXAI: 'true' })).toThrow(/GOOGLE_CLOUD_PROJECT/);
+    expect(() => loadConfig({ ...base, AI_PROVIDER: 'gemini', GOOGLE_GENAI_USE_VERTEXAI: 'true' })).toThrow(
+      /GOOGLE_CLOUD_PROJECT/,
+    );
     expect(loadConfig({ ...base, AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }).AI_PROVIDER).toBe('gemini');
-    expect(loadConfig({ ...base, AI_PROVIDER: 'gemini', GOOGLE_GENAI_USE_VERTEXAI: 'true', GOOGLE_CLOUD_PROJECT: 'p' }).GOOGLE_GENAI_USE_VERTEXAI).toBe(true);
+    expect(
+      loadConfig({ ...base, AI_PROVIDER: 'gemini', GOOGLE_GENAI_USE_VERTEXAI: 'true', GOOGLE_CLOUD_PROJECT: 'p' })
+        .GOOGLE_GENAI_USE_VERTEXAI,
+    ).toBe(true);
   });
 
   it('rejeita provedor desconhecido e DATABASE_URL ausente', () => {

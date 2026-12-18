@@ -47,7 +47,9 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
 
   async function trace(contractId: string): Promise<string[]> {
     const lpuPrice = new Map(
-      (await pool.query(`SELECT source_ref, unit_price FROM auditoria.lpu_prices WHERE contract_id = $1`, [contractId])).rows.map((r) => [r.source_ref, r.unit_price]),
+      (
+        await pool.query(`SELECT source_ref, unit_price FROM auditoria.lpu_prices WHERE contract_id = $1`, [contractId])
+      ).rows.map((r) => [r.source_ref, r.unit_price]),
     );
     const r = await app.get(AuditService).preview(contractId);
     return r.lines.map((l) => {
@@ -75,7 +77,11 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
       'MIRO-1008 | 2025-03-10 | ATIVO | 115.00 | 45200.00 | REAJUSTE_RETROATIVO_PENDENTE=-50.00,SERVICO_EM_PRORROGACAO',
     ]);
     expect(await app.get(LedgerService).balance('CT-001')).toMatchObject({
-      ceiling: '1150000.00', consumed: '45200.00', available: '1104800.00', entries: 13, consistent: true,
+      ceiling: '1150000.00',
+      consumed: '45200.00',
+      available: '1104800.00',
+      entries: 13,
+      consistent: true,
     });
   });
 
@@ -87,7 +93,11 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
       'MIRO-2002 | 2024-07-10 | ENCERRADO | 1000.00 | 65500.00 | SALDO_EXCEDIDO=10000.00,SERVICO_APOS_ENCERRAMENTO=10000.00',
     ]);
     expect(await app.get(LedgerService).balance('CT-002')).toMatchObject({
-      ceiling: '50000.00', consumed: '65500.00', available: '-15500.00', entries: 5, consistent: true,
+      ceiling: '50000.00',
+      consumed: '65500.00',
+      available: '-15500.00',
+      entries: 5,
+      consistent: true,
     });
   });
 
@@ -99,7 +109,11 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
       'MIRO-3004 | - | - | - | 19350.00 | BOLETIM_DE_OUTRO_CONTRATO=2600.00',
     ]);
     expect(await app.get(LedgerService).balance('CT-003')).toMatchObject({
-      ceiling: '200000.00', consumed: '19350.00', available: '180650.00', entries: 5, consistent: true,
+      ceiling: '200000.00',
+      consumed: '19350.00',
+      available: '180650.00',
+      entries: 5,
+      consistent: true,
     });
   });
 
@@ -107,15 +121,29 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
     const c = app.get(ContractsService);
     const rows: string[] = [];
     for (const [id, date] of [
-      ['CT-001', '2023-12-31'], ['CT-001', '2024-03-31'], ['CT-001', '2024-04-01'], ['CT-001', '2024-04-15'],
-      ['CT-001', '2024-04-16'], ['CT-001', '2024-06-30'], ['CT-001', '2024-07-01'], ['CT-001', '2024-09-30'],
-      ['CT-001', '2024-10-01'], ['CT-001', '2025-06-30'], ['CT-001', '2025-07-01'],
-      ['CT-002', '2024-06-30'], ['CT-002', '2024-07-01'],
-      ['CT-003', '2024-08-31'], ['CT-003', '2024-09-01'], ['CT-003', '2025-01-31'], ['CT-003', '2025-02-01'],
+      ['CT-001', '2023-12-31'],
+      ['CT-001', '2024-03-31'],
+      ['CT-001', '2024-04-01'],
+      ['CT-001', '2024-04-15'],
+      ['CT-001', '2024-04-16'],
+      ['CT-001', '2024-06-30'],
+      ['CT-001', '2024-07-01'],
+      ['CT-001', '2024-09-30'],
+      ['CT-001', '2024-10-01'],
+      ['CT-001', '2025-06-30'],
+      ['CT-001', '2025-07-01'],
+      ['CT-002', '2024-06-30'],
+      ['CT-002', '2024-07-01'],
+      ['CT-003', '2024-08-31'],
+      ['CT-003', '2024-09-01'],
+      ['CT-003', '2025-01-31'],
+      ['CT-003', '2025-02-01'],
     ] as const) {
       const s = await c.stateAt(id, IsoDates.fromIso(date));
       const price = Object.values(s.prices)[0];
-      rows.push(`${id} ${date} ${s.status} ${price ? Number(price.unitPrice).toFixed(2) : '-'} teto=${s.ceiling.atDate}`);
+      rows.push(
+        `${id} ${date} ${s.status} ${price ? Number(price.unitPrice).toFixed(2) : '-'} teto=${s.ceiling.atDate}`,
+      );
     }
     expect(rows).toEqual([
       'CT-001 2023-12-31 NAO_INICIADO - teto=1000000.00',
@@ -149,7 +177,11 @@ describe('Teste de mesa (massa de origem completa, após revisão humana)', () =
       { outcome: 'CACHE_HIT', n: 1 },
       { outcome: 'SUCCESS', n: 5 },
     ]);
-    expect(await q(`SELECT event_type, status, count(*)::int AS n FROM auditoria.extraction_proposals GROUP BY 1,2 ORDER BY 1,2`)).toEqual([
+    expect(
+      await q(
+        `SELECT event_type, status, count(*)::int AS n FROM auditoria.extraction_proposals GROUP BY 1,2 ORDER BY 1,2`,
+      ),
+    ).toEqual([
       { event_type: 'ADITIVO_VALOR', status: 'APPROVED', n: 1 },
       { event_type: 'ADITIVO_VALOR', status: 'REJECTED', n: 1 },
       { event_type: 'ENCERRAMENTO_ANTECIPADO', status: 'APPROVED', n: 1 },

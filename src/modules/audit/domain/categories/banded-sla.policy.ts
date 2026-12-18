@@ -6,9 +6,7 @@ import { CategoryPolicy, PolicyParams } from './category-policy';
 
 const bandedParams = z.object({
   slaTarget: z.number().min(0).max(100).default(98),
-  bands: z
-    .array(z.object({ minPct: z.number().min(0).max(100), deflator: z.number().min(0).max(1) }))
-    .min(1),
+  bands: z.array(z.object({ minPct: z.number().min(0).max(100), deflator: z.number().min(0).max(1) })).min(1),
   priceTolerance: z.number().min(0).default(0.01),
 });
 

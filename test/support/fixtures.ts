@@ -14,7 +14,11 @@ export const T0 = new Date('2024-01-01T00:00:00Z');
 let seq = 0;
 const nextId = () => String(++seq);
 
-export function contract(overrides: Partial<ContractAggregate['base']> = {}, events: ContractEvent[] = [], lpu: LpuVersion[] = []): ContractAggregate {
+export function contract(
+  overrides: Partial<ContractAggregate['base']> = {},
+  events: ContractEvent[] = [],
+  lpu: LpuVersion[] = [],
+): ContractAggregate {
   return {
     base: {
       contractId: 'CT-T',
@@ -49,7 +53,14 @@ export function event(type: ContractEventType, o: Partial<ContractEvent> = {}): 
   };
 }
 
-export function lpu(itemCode: string, unitPrice: string, validFrom: string, validTo: string | null, aditivo = 0, o: Partial<LpuVersion> = {}): LpuVersion {
+export function lpu(
+  itemCode: string,
+  unitPrice: string,
+  validFrom: string,
+  validTo: string | null,
+  aditivo = 0,
+  o: Partial<LpuVersion> = {},
+): LpuVersion {
   const id = nextId();
   return {
     lpuPriceId: id,
@@ -65,7 +76,13 @@ export function lpu(itemCode: string, unitPrice: string, validFrom: string, vali
   };
 }
 
-export function measurement(boletimId: string, serviceDate: string, quantity: string, slaPct = '99', o: Partial<Measurement> = {}): Measurement {
+export function measurement(
+  boletimId: string,
+  serviceDate: string,
+  quantity: string,
+  slaPct = '99',
+  o: Partial<Measurement> = {},
+): Measurement {
   return {
     boletimId,
     contractId: 'CT-T',

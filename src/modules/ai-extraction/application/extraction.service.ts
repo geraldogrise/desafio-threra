@@ -53,7 +53,14 @@ export class ExtractionService {
 
   async processPending(limit = 20): Promise<ExtractionRunSummary> {
     const summary: ExtractionRunSummary = {
-      claimed: 0, extracted: 0, cacheHits: 0, proposals: 0, discardedUngrounded: 0, retryScheduled: 0, failed: 0, deferredCircuitOpen: 0,
+      claimed: 0,
+      extracted: 0,
+      cacheHits: 0,
+      proposals: 0,
+      discardedUngrounded: 0,
+      retryScheduled: 0,
+      failed: 0,
+      deferredCircuitOpen: 0,
     };
     const docs = await this.store.claimBatch(limit, this.opts.leaseMs);
     summary.claimed = docs.length;
@@ -104,7 +111,10 @@ export class ExtractionService {
       throw err;
     }
     const { grounded, ungrounded } = groundEvents(doc.content, parsed.accepted);
-    if (!cached) await this.store.saveCache(doc.contentHash, LEGAL_EXTRACTION_PROMPT_VERSION, this.llm.model, { eventos: grounded });
+    if (!cached)
+      await this.store.saveCache(doc.contentHash, LEGAL_EXTRACTION_PROMPT_VERSION, this.llm.model, {
+        eventos: grounded,
+      });
 
     const known = await this.store.existingNaturalKeys(doc.contractId);
     const drafts = grounded.map((event) => {
@@ -125,7 +135,13 @@ export class ExtractionService {
       ...parsed.rejected.map((r) => `inválido: ${r.reason}`),
       ...ungrounded.map((e) => `sem ancoragem literal: ${e.tipo}`),
     ];
-    await this.log(doc, cached ? 'CACHE_HIT' : 'SUCCESS', Date.now() - started, usage, notes.length ? notes.join(' | ') : null);
+    await this.log(
+      doc,
+      cached ? 'CACHE_HIT' : 'SUCCESS',
+      Date.now() - started,
+      usage,
+      notes.length ? notes.join(' | ') : null,
+    );
 
     summary.extracted++;
     if (cached) summary.cacheHits++;
@@ -150,7 +166,13 @@ export class ExtractionService {
     summary.retryScheduled++;
   }
 
-  private log(doc: LegalDocument, outcome: InvocationOutcome, latencyMs: number, usage: { in: number | null; out: number | null } | null, error: string | null) {
+  private log(
+    doc: LegalDocument,
+    outcome: InvocationOutcome,
+    latencyMs: number,
+    usage: { in: number | null; out: number | null } | null,
+    error: string | null,
+  ) {
     return this.store.logInvocation({
       documentId: doc.documentId,
       provider: this.llm.provider,
