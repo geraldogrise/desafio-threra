@@ -19,6 +19,7 @@ interativa, a partir do PDF do desafio.
 | 8 | "Me mostre você usando o Swagger, com todos os cenários de erro possíveis" → "Salve isso em screenshots" | Roteiro Playwright no Edge visível: 49 cenários (40 de negócio/validação + 9 de falha da IA), um screenshot por passo em `docs/evidencias/` (branch `extras`). |
 | 9 | "Suba em uma branch separada tudo isso, como uma feature do desafio" | Branch `feature/desafio-auditoria-contratual`. |
 | 10 | "Faça o lint" | ESLint 9 (`typescript-eslint` type-checked) + Prettier, scripts `lint`/`format`/`check`, correções abaixo (item 10). |
+| 11 | "Crie CI com Terraform para GCP" | `.github/workflows/`, `infra/`, `Dockerfile` e `src/cli.ts` (jobs). O modelo padrão passou a `gemini-3.8-flash`: o `gemini-2.5-flash` chegou à data de desativação (20/10/2026). |
 
 ### Decisões que o agente tomou e o candidato validou
 
